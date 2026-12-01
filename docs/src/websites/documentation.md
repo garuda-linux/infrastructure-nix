@@ -6,7 +6,8 @@ The documentation is created by using [mdBook](https://rust-lang.github.io/mdBoo
 files and generates HTML pages for them. The documentation can be build by running:
 
 ```sh
-nix build .#docs # plain simple
+cd docs
+mdbook build
 ```
 
 The files can then be found at `./result/`, which is a symlink to the corresponding path in `/nix/store`.
