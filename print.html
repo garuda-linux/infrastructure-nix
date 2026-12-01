@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-47d429b5.js";
+            window.path_to_searchindex_js = "searchindex-3733caf9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-df9ee502.js"></script>
@@ -5808,7 +5808,8 @@ These can be collected via a Prometheus instance and then be visualized using Gr
 <h2 id="building-it"><a class="header" href="#building-it">Building it</a></h2>
 <p>The documentation is created by using <a href="https://rust-lang.github.io/mdBook/index.html">mdBook</a>, which generates Markdown
 files and generates HTML pages for them. The documentation can be build by running:</p>
-<pre><code class="language-sh">nix build .#docs # plain simple
+<pre><code class="language-sh">cd docs
+mdbook build
 </code></pre>
 <p>The files can then be found at <code>./result/</code>, which is a symlink to the corresponding path in <code>/nix/store</code>.
 mdBook is also able to automatically serve the current content and update it automatically whenever a change is
