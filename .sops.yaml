@@ -2,6 +2,7 @@ keys:
   - &tne age16ugadfgq0g5qvezf7jlp3tyf400msle9k40wn5vtundd4jw2wd8qvuw23g
   - &nico age1hvfhax6eysywun0up8um52yj435z99xq3wpu2py54je263hmjfqsjguk0z
   - &stormwing age1fesput9yl8q0kvhejrjxaesxp2z9208pnex7gghjahmn0xemcuvqlrg92t
+  - &hope age1wa90g4n9lsmnpewtqd8774jhq3dj8rr2xyreku8gd64np976ffssvhxpxg
   - &aerialis age1cjuy5mc4fphcc3x4x9uh6puzhetrsuzaa4kn9j3edjvfa0rrcfasjchnkk
   - &nico-yubikey D245D484F3578CB17FD6DA6B67DB29BFF3C96757
 creation_rules:
@@ -12,6 +13,7 @@ creation_rules:
           - *nico
           - *stormwing
           - *aerialis
+          - *hope
         pgp:
           - *nico-yubikey
   - path_regex: secrets/stormwing\.yaml$
@@ -28,5 +30,13 @@ creation_rules:
           - *tne
           - *nico
           - *aerialis
+        pgp:
+          - *nico-yubikey
+  - path_regex: secrets/hope\.yaml$
+    key_groups:
+      - age:
+          - *tne
+          - *nico
+          - *hope
         pgp:
           - *nico-yubikey

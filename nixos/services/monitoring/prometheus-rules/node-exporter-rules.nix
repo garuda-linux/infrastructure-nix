@@ -75,7 +75,7 @@
       }
       {
         alert = "HostDiskIOUtilizationHigh";
-        expr = "rate(node_disk_io_time_seconds_total{job!=\"node-stormwing-containers\",job!=\"node-chaotic-mirrors\"}[5m]) > .80";
+        expr = "rate(node_disk_io_time_seconds_total{job!~\"node-(stormwing|hope)-containers\",job!=\"node-chaotic-mirrors\"}[5m]) > .80";
         for = "0m";
         labels = {
           severity = "warning";
@@ -180,7 +180,7 @@
       }
       {
         alert = "HostHighCPULoad";
-        expr = "1 - (avg without (cpu) (rate(node_cpu_seconds_total{mode=\"idle\",job!=\"node-stormwing-containers\",job!=\"node-chaotic-mirrors\",instance!=\"stormwing\"}[5m]))) > .80";
+        expr = "1 - (avg without (cpu) (rate(node_cpu_seconds_total{mode=\"idle\",job!~\"node-(stormwing|hope)-containers\",job!=\"node-chaotic-mirrors\",instance!~\"stormwing|hope\"}[5m]))) > .80";
         for = "10m";
         labels = {
           severity = "warning";

@@ -89,6 +89,7 @@ let
   submoduleOptions.options = (linkDefaults defaultableOptions) // individualOptions;
 
   containerNetwork = "${config.networking.hostName}-containers";
+  dockerContainers = lib.filterAttrs (_name: value: value.needsDocker) cfg.containers;
 in
 {
   options.services.garuda-nspawn = {
@@ -122,10 +123,7 @@ in
   };
   config = {
     containers = lib.mapAttrs (
-      name: value:
-      let
-        cont = value;
-      in
+      name: cont:
       lib.mkMerge [
         {
           additionalCapabilities = [ "all" ];
@@ -229,7 +227,6 @@ in
                 };
                 config.networking.useHostResolvConf = false;
 
-                # MOTD inside the container shows the parent host name.
                 config.garuda.motd.parentHost = config.networking.hostName;
 
                 # Container names repeat across hosts (web-front), so prefix the node ids
@@ -309,10 +306,9 @@ in
             SystemCallFilter=add_key keyctl bpf
           '';
         }
-      ) (lib.filterAttrs (_name: value: value.needsDocker) cfg.containers))
+      ) dockerContainers)
       (lib.mapAttrs'
-        # This restricts container resources to 30 CPU cores and 90GB/100GB of memory.
-        # Specifically, it should prevent one container to hog all resources.
+        # Keeps one container from hogging all host resources.
         (
           name: _value:
           lib.nameValuePair "systemd/system.control/container@${name}.service.d/quotas.conf" {
@@ -358,10 +354,20 @@ in
     ) (lib.filterAttrs (_name: value: value.writableApiVfs) cfg.containers);
 
     systemd.tmpfiles.rules =
-      lib.mapAttrsToList (name: _value: "d ${cfg.dockerCache}/${name} 1555 root root") (
-        lib.filterAttrs (_name: value: value.needsDocker) cfg.containers
-      )
+      lib.mapAttrsToList (name: _value: "d ${cfg.dockerCache}/${name} 1555 root root") dockerContainers
       ++ lib.mapAttrsToList (name: _value: "d ${cfg.logDir}/${name} 0755 root root") cfg.containers;
+
+    # nspawn fails on missing bind sources. Own late file, so the explicit rules above win on overlap.
+    systemd.tmpfiles.settings."zz-nspawn-bind-sources" =
+      lib.genAttrs
+        (lib.filter (path: path != null && !lib.hasPrefix "/dev/" path && !lib.hasPrefix "/run/" path) (
+          lib.concatMap (container: map (mount: mount.hostPath) (lib.attrValues container.bindMounts)) (
+            lib.attrValues config.containers
+          )
+        ))
+        (_: {
+          d = { };
+        });
 
     topology = lib.mkIf (cfg.containers != { }) {
       networks.${containerNetwork} = {
@@ -374,12 +380,10 @@ in
       };
     };
 
-    # Bridge setup
     networking = lib.mkIf (cfg.containers != { }) {
       bridges."${cfg.bridgeInterface}" = {
         interfaces = [ ];
       };
-      # Let containers reach the host's resolved stub (DNS + MagicDNS).
       firewall.interfaces."${cfg.bridgeInterface}" = {
         allowedTCPPorts = [ 53 ];
         allowedUDPPorts = [ 53 ];
@@ -390,7 +394,6 @@ in
           prefixLength = cfg.networkPrefix;
         }
       ];
-      # Network address translation from the internet to the bridge
       nat = {
         enable = true;
         enableIPv6 = false;

@@ -122,6 +122,7 @@ let
     tailnetHosts = {
       aerialis = "aerialis";
       stormwing = "stormwing";
+      hope = "hope";
     };
 
     # Literal Tailnet IPs for socat bind=. MagicDNS names must NOT be
@@ -131,6 +132,7 @@ let
     tailnetIPs = {
       aerialis = "100.100.1.20";
       stormwing = "100.100.1.10";
+      hope = "100.100.1.30";
     };
 
     tailnetDNS = "100.100.100.100";
@@ -154,74 +156,99 @@ let
       privatebin = "10.0.5.110";
       openqa = "10.0.5.120";
     };
-    stormwingContainers = {
-      chaotic-v4 = "10.0.5.10";
-      iso-runner = "10.0.5.20";
-      github-runner = "10.0.5.30";
-      web-front = "10.0.5.40";
-      firedragon-runner = "10.0.5.50";
-      arch-mirror = "10.0.5.60";
-      gitlab-runner = "10.0.5.70";
+
+    # Hosts other than aerialis. The monitoring container can't reach their
+    # bridges, so each exposes the node exporters (nodeProxies) and other
+    # metrics (serviceProxies) of its containers on its Tailnet IP.
+    remoteHosts = {
+      stormwing = {
+        containers = {
+          chaotic-v4 = "10.0.5.10";
+          iso-runner = "10.0.5.20";
+          github-runner = "10.0.5.30";
+          web-front = "10.0.5.40";
+          firedragon-runner = "10.0.5.50";
+          arch-mirror = "10.0.5.60";
+          gitlab-runner = "10.0.5.70";
+        };
+        serviceProxies = [
+          {
+            name = "gitlab-runner-metrics";
+            container = "gitlab-runner";
+            port = 39252;
+            targetPort = ports.gitlabRunnerMetrics;
+          }
+          {
+            name = "web-front-cloudflared";
+            container = "web-front";
+            port = 32041;
+            targetPort = ports.cloudflaredMetrics;
+          }
+        ];
+        nodeProxies = [
+          {
+            name = "chaotic-v4";
+            port = 31010;
+          }
+          {
+            name = "iso-runner";
+            port = 31020;
+          }
+          {
+            name = "github-runner";
+            port = 31030;
+          }
+          {
+            name = "web-front";
+            port = 31040;
+          }
+          {
+            name = "firedragon-runner";
+            port = 31050;
+          }
+          {
+            name = "arch-mirror";
+            port = 31060;
+          }
+          {
+            name = "gitlab-runner";
+            port = 31070;
+          }
+        ];
+      };
+      hope = {
+        containers = {
+          github-runner = "10.0.5.10";
+          gitlab-runner = "10.0.5.20";
+        };
+        serviceProxies = [
+          {
+            name = "gitlab-runner-metrics";
+            container = "gitlab-runner";
+            port = 39252;
+            targetPort = ports.gitlabRunnerMetrics;
+          }
+        ];
+        nodeProxies = [
+          {
+            name = "github-runner";
+            port = 31010;
+          }
+          {
+            name = "gitlab-runner";
+            port = 31020;
+          }
+        ];
+      };
     };
 
-    # Non-node metrics of stormwing containers, exposed on stormwing's
-    # Tailnet IP for the same reason as above.
-    stormwingServiceProxies = [
-      {
-        name = "gitlab-runner-metrics";
-        container = "gitlab-runner";
-        port = 39252;
-        targetPort = ports.gitlabRunnerMetrics;
-      }
-      {
-        name = "web-front-cloudflared";
-        container = "web-front";
-        port = 32041;
-        targetPort = ports.cloudflaredMetrics;
-      }
-    ];
-
-    # Stormwing containers ship logs via fluent-bit to the bridge address;
-    # the stormwing host relays it to the aerialis Tailnet IP. This then
-    # forwards into the monitoring container via loki-tailnet-proxy.
-    stormwingLokiRelay = {
+    # Containers of remote hosts ship logs via fluent-bit to the bridge address.
+    # The host relays it to the aerialis Tailnet IP. This then forwards into
+    # the monitoring container via loki-tailnet-proxy.
+    lokiRelay = {
       listenPort = ports.loki;
       target = "${tailnetIPs.aerialis}:${toString ports.loki}";
     };
-
-    # Node exporter of each stormwing container, exposed on stormwing's
-    # Tailnet IP. The monitoring container can't reach stormwing's
-    # bridge directly, so we need to relay it.
-    stormwingNodeProxies = [
-      {
-        name = "chaotic-v4";
-        port = 31010;
-      }
-      {
-        name = "iso-runner";
-        port = 31020;
-      }
-      {
-        name = "github-runner";
-        port = 31030;
-      }
-      {
-        name = "web-front";
-        port = 31040;
-      }
-      {
-        name = "firedragon-runner";
-        port = 31050;
-      }
-      {
-        name = "arch-mirror";
-        port = 31060;
-      }
-      {
-        name = "gitlab-runner";
-        port = 31070;
-      }
-    ];
 
     bridge = {
       interface = "br0";
@@ -374,23 +401,36 @@ let
         name = "aerialis";
         target = "${bridge.address}:${toString ports.nodeExporter}";
       }
-      {
-        name = "stormwing";
-        target = "${tailnetHosts.stormwing}:${toString ports.nodeExporter}";
-      }
-    ];
+    ]
+    ++ mapAttrsToList (name: _: {
+      inherit name;
+      target = "${tailnetHosts.${name}}:${toString ports.nodeExporter}";
+    }) remoteHosts;
 
-    # A web-front exists on both hosts, so qualify it (same convention
-    # as the Loki host labels). All other names are unique already.
-    nodeContainerTargets = lib.mapAttrsToList (name: ip: {
+    hostContainers =
+      host: if host == "aerialis" then aerialisContainers else remoteHosts.${host}.containers;
+
+    # Container names that exist on more than one host get the host appended
+    # (same convention as the Loki host labels).
+    containerInstance =
+      host: name:
+      let
+        hostsWithName = filter (h: hostContainers h ? ${name}) ([ "aerialis" ] ++ attrNames remoteHosts);
+      in
+      if length hostsWithName > 1 then "${name}-${host}" else name;
+
+    nodeContainerTargets = mapAttrsToList (name: ip: {
       target = "${ip}:${toString ports.nodeExporter}";
-      instance = if name == "web-front" then "web-front-aerialis" else name;
+      instance = containerInstance "aerialis" name;
     }) aerialisContainers;
 
-    stormwingNodeContainerTargets = map (p: {
-      target = "${tailnetHosts.stormwing}:${toString p.port}";
-      instance = if p.name == "web-front" then "web-front-stormwing" else p.name;
-    }) stormwingNodeProxies;
+    remoteNodeContainerTargets = mapAttrs (
+      host: h:
+      map (p: {
+        target = "${tailnetHosts.${host}}:${toString p.port}";
+        instance = containerInstance host p.name;
+      }) h.nodeProxies
+    ) remoteHosts;
 
     nginxTargets = [
       "${aerialisContainers.web-front}:${toString ports.nginxExporter}"
@@ -402,31 +442,28 @@ let
       "${tailnetHosts.stormwing}:32041"
     ];
 
-    gitlabRunnerTargets = [
-      "${tailnetHosts.stormwing}:39252"
-    ];
+    gitlabRunnerTargets = concatLists (
+      mapAttrsToList (
+        host: h:
+        map (p: "${tailnetHosts.${host}}:${toString p.port}") (
+          filter (p: p.name == "gitlab-runner-metrics") h.serviceProxies
+        )
+      ) remoteHosts
+    );
 
-    smartctlTargets = [
+    hostTargets = [
       {
         name = "aerialis";
         inherit (bridge) address;
       }
-      {
-        name = "stormwing";
-        address = tailnetHosts.stormwing;
-      }
-    ];
+    ]
+    ++ mapAttrsToList (name: _: {
+      inherit name;
+      address = tailnetHosts.${name};
+    }) remoteHosts;
 
-    borgmaticTargets = [
-      {
-        name = "aerialis";
-        inherit (bridge) address;
-      }
-      {
-        name = "stormwing";
-        address = tailnetHosts.stormwing;
-      }
-    ];
+    smartctlTargets = hostTargets;
+    borgmaticTargets = hostTargets;
   };
 in
 {
@@ -458,6 +495,15 @@ in
       dns = {
         stormwing = "157.180.57.51";
         aerialis = "157.180.57.100";
+        hope = "65.108.193.164";
+      };
+      vswitch = {
+        vlan = 4000;
+        ips = {
+          stormwing = "10.0.0.10";
+          aerialis = "10.0.0.20";
+          hope = "10.0.0.30";
+        };
       };
     };
   };

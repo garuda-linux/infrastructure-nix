@@ -3,7 +3,6 @@
   garuda-lib,
   keys,
   lib,
-  pkgs,
   ...
 }:
 {
@@ -65,38 +64,34 @@
     # ANCHOR_END: admins
     # Garuda maintainers - limited access to buildiso
     # ANCHOR: maintainers
-    users.frank = {
+    users.frank = lib.mkIf config.services.garuda-iso.enable {
       home = "/home/frank";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf config.services.garuda-iso.enable [ keys.frank ];
-      shell = lib.mkIf (!config.services.garuda-iso.enable) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.frank ];
       uid = lib.mkIf garuda-lib.unifiedUID 1007;
     };
     # ANCHOR_END: maintainers
     # Chaotic-AUR maintainers - limited access to chaotic-aur builders
     # ANCHOR: chaotic-aur
-    users.technetium = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+    users.technetium = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/technetium";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.technetium1 ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.technetium1 ];
       uid = lib.mkIf garuda-lib.unifiedUID 1004;
     };
-    users.alexjp = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+    users.alexjp = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/alexjp";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.alexjp ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.alexjp ];
       uid = lib.mkIf garuda-lib.unifiedUID 1005;
     };
-    users.xiota = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+    users.xiota = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/xiota";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.xiota ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.xiota ];
       uid = lib.mkIf garuda-lib.unifiedUID 1006;
     };
     # ANCHOR_END: chaotic-aur

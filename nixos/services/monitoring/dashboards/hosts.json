@@ -640,7 +640,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sort_desc(100 * (1 - node_filesystem_avail_bytes{job=~\"$group\", instance=~\"$instance\", mountpoint=~\"/boot|/home|/data_1|/data_2\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs\"} / node_filesystem_size_bytes{job=~\"$group\", instance=~\"$instance\", mountpoint=~\"/boot|/home|/data_1|/data_2\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs\"}))",
+                        "expr": "sort_desc(100 * (1 - node_filesystem_avail_bytes{job=~\"$group\", instance=~\"$instance\", mountpoint=~\"/boot|/home|/data|/data_1|/data_2\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs\"} / node_filesystem_size_bytes{job=~\"$group\", instance=~\"$instance\", mountpoint=~\"/boot|/home|/data|/data_1|/data_2\", fstype!~\"tmpfs|overlay|squashfs|nsfs|ramfs\"}))",
                         "format": "time_series",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -1795,7 +1795,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "100 * (1 - min(node_filesystem_avail_bytes{job=~\"$group\", mountpoint=~\"/data_1|/data_2\"} / node_filesystem_size_bytes{job=~\"$group\", mountpoint=~\"/data_1|/data_2\"}))",
+                        "expr": "100 * (1 - min(node_filesystem_avail_bytes{job=~\"$group\", mountpoint=~\"/data|/data_1|/data_2\"} / node_filesystem_size_bytes{job=~\"$group\", mountpoint=~\"/data|/data_1|/data_2\"}))",
                         "instant": true,
                         "legendFormat": "__auto",
                         "range": false

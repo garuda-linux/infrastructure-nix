@@ -1,6 +1,6 @@
 # stormwing
 
-This is one of the two main infrastructure hosts (see also: aerialis). All services and containers for stormwing are defined in `nixos/hosts/stormwing.nix` and its submodules.
+This is one of the main infrastructure hosts (see also: aerialis, hope). All services and containers for stormwing are defined in `nixos/hosts/stormwing.nix` and its submodules.
 
 ## Host configuration
 
@@ -10,8 +10,8 @@ This is one of the two main infrastructure hosts (see also: aerialis). All servi
 
 ## Shared host configuration
 
-The disk layout, SSH configuration, container bridge (`br0`) and impermanence are shared with aerialis and live in
-`nixos/modules/special/newgen.nix`. Hardware-specific settings (kernel, microcode, SMT, smartd) come from
+The SSH configuration, container bridge (`br0`) and impermanence are shared with aerialis and live in
+`nixos/modules/special/newgen.nix`, the disk mounts in `nixos/modules/special/newgen-disks.nix`. Hardware-specific settings (kernel, microcode, SMT, smartd) come from
 `nixos/modules/special/hetzner-ex44.nix`.
 
 ```nix

@@ -35,15 +35,19 @@ Loki is bounded by `garuda.monitoring.loki.retentionPeriod`.
 
 ## How the pieces reach each other
 
-Both hosts run their own `10.0.5.0/24` container bridge, so the monitoring container cannot reach stormwing's
-containers at all. Stormwing therefore publishes them on its own Tailnet IP:
+Every host runs its own `10.0.5.0/24` container bridge, so the monitoring container cannot reach the containers of
+stormwing and hope at all. These remote hosts are listed in `garuda-lib.monitoring.remoteHosts` and publish their
+containers on their own Tailnet IP (`garuda-lib.mkRemoteHostTunnels`):
 
-- each stormwing container's node_exporter is proxied on `31000 + last octet of the container IP`
-  (`garuda-lib.monitoring.stormwingNodeProxies`)
-- the GitLab runner and web-front cloudflared metrics are proxied on 39252 and 32041 respectively
-  (`stormwingServiceProxies`)
-- stormwing container logs are shipped to the bridge address and relayed by the `loki-relay` unit to
-  `aerialis:3030`, where `loki-tailnet-proxy` forwards them into the monitoring container
+- each container's node_exporter is proxied on `31000 + last octet of the container IP` (`nodeProxies`), scraped
+  by the `node-<host>-containers` job
+- the GitLab runner metrics are proxied on 39252, stormwing's web-front cloudflared metrics on 32041
+  (`serviceProxies`)
+- container logs are shipped to the bridge address and relayed by the `loki-relay` unit to `aerialis:3030`, where
+  `loki-tailnet-proxy` forwards them into the monitoring container
+
+Container names that exist on more than one host get the host appended to their `instance` label, for example
+`web-front-aerialis` and `gitlab-runner-hope`.
 
 The Chaotic-AUR mirrors are scraped over the Tailnet using MagicDNS short names, which is why the monitoring
 container runs its own tailscaled instead of going through a proxy on the host.

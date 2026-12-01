@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 {
@@ -15,13 +14,17 @@
     };
     script = ''
       set -e
-      # Create home directory if necessary
-      function create_home_if_empty {
-          [ ! -d "$1" ] && "${pkgs.linux-pam}/bin/mkhomedir_helper" && echo "Created home directory for $2" || echo "Home directory for $2 already exists"
+      function create_home_if_missing {
+          if [ -d "$1" ]; then
+              echo "Home directory for $2 already exists"
+          else
+              install -d -m 0700 -o "$2" -g "$3" "$1"
+              echo "Created home directory for $2"
+          fi
       }
       ${lib.strings.concatLines (
         lib.mapAttrsToList (name: user: ''
-          create_home_if_empty "${user.home}" "${name}"
+          create_home_if_missing "${user.home}" "${name}" "${user.group}"
         '') (lib.attrsets.filterAttrs (_name: user: user.isNormalUser) config.users.users)
       )}
     '';

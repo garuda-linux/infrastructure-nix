@@ -1,6 +1,6 @@
 # aerialis
 
-This is one of the two main infrastructure hosts (see also: stormwing). All services and containers for aerialis are defined in `nixos/hosts/aerialis.nix` and its submodules.
+This is one of the main infrastructure hosts (see also: stormwing, hope). All services and containers for aerialis are defined in `nixos/hosts/aerialis.nix` and its submodules.
 
 ## Host configuration
 

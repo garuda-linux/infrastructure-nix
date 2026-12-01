@@ -20,6 +20,7 @@
 
   inherit
     (garuda-lib.mkUntrustedRunner {
+      host = "stormwing";
       user = "stefan";
       home = "/home/stefan";
       key = keys.stefan;

@@ -9,6 +9,7 @@ in
     connections = [
       (mkConnection "aerialis" "eth0")
       (mkConnection "stormwing" "eth0")
+      (mkConnection "hope" "eth0")
       (mkConnection "cloudflare" "edge")
     ];
     interfaces."*".network = "internet";
@@ -32,12 +33,15 @@ in
     interfaces.edge = { };
   };
 
-  # Both hosts are Hetzner dedicated servers
   nodes.aerialis.hardware = {
     info = "Hetzner dedicated server";
     image = "${icons.hetzner}";
   };
   nodes.stormwing.hardware = {
+    info = "Hetzner dedicated server";
+    image = "${icons.hetzner}";
+  };
+  nodes.hope.hardware = {
     info = "Hetzner dedicated server";
     image = "${icons.hetzner}";
   };

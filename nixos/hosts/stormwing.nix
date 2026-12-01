@@ -6,27 +6,6 @@
 }:
 let
   mon = garuda-lib.monitoring;
-
-  mkTailnetProxy =
-    {
-      name,
-      container,
-      port,
-      targetPort ? port,
-      description,
-    }:
-    {
-      inherit name;
-      bind = mon.tailnetIPs.stormwing;
-      listen = port;
-      target = "${mon.stormwingContainers.${container}}:${toString targetPort}";
-      after = [
-        "tailscaled.service"
-        "container@${container}.service"
-      ];
-      wants = [ "container@${container}.service" ];
-      inherit description;
-    };
 in
 {
   imports = [
@@ -143,7 +122,7 @@ in
 
     containers = garuda-lib.mkContainers {
       dir = ./stormwing;
-      ips = mon.stormwingContainers;
+      ips = mon.remoteHosts.stormwing.containers;
       containers = {
         chaotic-v4 = {
           mounts = [
@@ -357,41 +336,15 @@ in
 
   systemd.services = garuda-lib.mkTunnels (
     [
-      (mkTailnetProxy {
+      (garuda-lib.mkTailnetProxy {
+        host = "stormwing";
         name = "nginx-tailnet-proxy";
         container = "web-front";
         port = mon.ports.nginxExporter;
         description = "Expose web-front nginx exporter to Tailnet only";
       })
-      {
-        name = "loki-relay";
-        bind = mon.bridge.address;
-        listen = mon.stormwingLokiRelay.listenPort;
-        target = mon.stormwingLokiRelay.target;
-        after = [ "tailscaled.service" ];
-        description = "Relay stormwing container logs to Loki on aerialis";
-      }
     ]
-    ++ map (
-      p:
-      mkTailnetProxy {
-        name = "node-exporter-${p.name}-tailnet-proxy";
-        container = p.name;
-        inherit (p) port;
-        targetPort = mon.ports.nodeExporter;
-        description = "Expose ${p.name} node exporter to Tailnet only";
-      }
-    ) mon.stormwingNodeProxies
-    ++ map (
-      p:
-      mkTailnetProxy {
-        name = "service-${p.name}-tailnet-proxy";
-        inherit (p) container;
-        inherit (p) port;
-        inherit (p) targetPort;
-        description = "Expose ${p.container} ${toString p.targetPort} to Tailnet only";
-      }
-    ) mon.stormwingServiceProxies
+    ++ garuda-lib.mkRemoteHostTunnels "stormwing"
   );
 
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [

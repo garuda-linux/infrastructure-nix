@@ -60,8 +60,28 @@ let
       nixpkgs;
 
   hosts = {
-    stormwing = defaultModules ++ newGenModules ++ [ ./hosts/stormwing.nix ];
-    aerialis = defaultModules ++ newGenModules ++ [ ./hosts/aerialis.nix ];
+    stormwing =
+      defaultModules
+      ++ newGenModules
+      ++ [
+        ./modules/special/newgen-disks.nix
+        ./hosts/stormwing.nix
+      ];
+    aerialis =
+      defaultModules
+      ++ newGenModules
+      ++ [
+        ./modules/special/newgen-disks.nix
+        ./hosts/aerialis.nix
+      ];
+    hope =
+      defaultModules
+      ++ newGenModules
+      ++ [
+        inputs.disko.nixosModules.disko
+        ./hosts/hope/disko.nix
+        ./hosts/hope.nix
+      ];
   };
 
   pkgs = nixpkgs.legacyPackages.${system};

@@ -6,6 +6,10 @@
     flake-compat.url = "github:edolstra/flake-compat";
     flake-compat.flake = false;
 
+    # Declarative partitioning for nixos-anywhere installs
+    disko.url = "github:nix-community/disko";
+    disko.inputs.nixpkgs.follows = "nixpkgs";
+
     # Flake parts for easy flake management
     flake-parts.url = "github:hercules-ci/flake-parts";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
@@ -192,6 +196,26 @@
                   name = "buildiso-local";
                   help = "Spawns a local buildiso shell to build to ./buildiso (needs Docker)";
                   text = buildiso;
+                }
+                {
+                  name = "install-host";
+                  help = "Installs a host from the Hetzner rescue system with nixos-anywhere (args: <host> <ip>)";
+                  text = ''
+                    exec ${
+                      lib.getExe (
+                        pkgs.writeShellApplication {
+                          name = "install-host";
+                          runtimeInputs = [
+                            pkgs.git
+                            pkgs.nixos-anywhere
+                            pkgs.openssh
+                            pkgs.ssh-to-age
+                          ];
+                          text = builtins.readFile ./scripts/install-host.sh;
+                        }
+                      )
+                    } "$@"
+                  '';
                 }
               ];
 

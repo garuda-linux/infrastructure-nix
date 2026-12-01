@@ -39,6 +39,9 @@
   - [gitlab-runner](hosts/stormwing/gitlab-runner.md)
   - [iso-runner](hosts/stormwing/iso-runner.md)
   - [web-front](hosts/stormwing/web-front.md)
+- [hope](./hosts/hope.md)
+  - [github-runner](hosts/hope/github-runner.md)
+  - [gitlab-runner](hosts/hope/gitlab-runner.md)
 
 # Repository infrastructure
 

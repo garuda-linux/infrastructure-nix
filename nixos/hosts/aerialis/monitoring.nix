@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   garuda-lib,
   sources,
   ...
@@ -118,15 +119,17 @@ in
             };
           }) mon.nodeContainerTargets;
         }
-        {
-          job_name = "node-stormwing-containers";
-          static_configs = map (t: {
-            targets = [ t.target ];
-            labels = {
-              inherit (t) instance;
-            };
-          }) mon.stormwingNodeContainerTargets;
-        }
+      ]
+      ++ lib.mapAttrsToList (host: targets: {
+        job_name = "node-${host}-containers";
+        static_configs = map (t: {
+          targets = [ t.target ];
+          labels = {
+            inherit (t) instance;
+          };
+        }) targets;
+      }) mon.remoteNodeContainerTargets
+      ++ [
         {
           job_name = "nginx";
           static_configs = [

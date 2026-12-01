@@ -91,6 +91,61 @@ let
     mkTunnels =
       tunnels: listToAttrs (map (t: nameValuePair t.name (mkTunnel (removeAttrs t [ "name" ]))) tunnels);
 
+    mkTailnetProxy =
+      {
+        host,
+        name,
+        container,
+        port,
+        targetPort ? port,
+        description,
+      }:
+      {
+        inherit name description;
+        bind = monitoring.tailnetIPs.${host};
+        listen = port;
+        target = "${(monitoring.hostContainers host).${container}}:${toString targetPort}";
+        after = [
+          "tailscaled.service"
+          "container@${container}.service"
+        ];
+        wants = [ "container@${container}.service" ];
+      };
+
+    mkRemoteHostTunnels =
+      host:
+      let
+        remote = monitoring.remoteHosts.${host};
+      in
+      optional (remote.containers != { }) {
+        name = "loki-relay";
+        bind = monitoring.bridge.address;
+        listen = monitoring.lokiRelay.listenPort;
+        inherit (monitoring.lokiRelay) target;
+        after = [ "tailscaled.service" ];
+        description = "Relay ${host} container logs to Loki on aerialis";
+      }
+      ++ map (
+        p:
+        mkTailnetProxy {
+          inherit host;
+          name = "node-exporter-${p.name}-tailnet-proxy";
+          container = p.name;
+          inherit (p) port;
+          targetPort = monitoring.ports.nodeExporter;
+          description = "Expose ${p.name} node exporter to Tailnet only";
+        }
+      ) remote.nodeProxies
+      ++ map (
+        p:
+        mkTailnetProxy {
+          inherit host;
+          name = "service-${p.name}-tailnet-proxy";
+          inherit (p) container port targetPort;
+          description = "Expose ${p.container} ${toString p.targetPort} to Tailnet only";
+        }
+      ) remote.serviceProxies;
+
     mkContainer =
       spec:
       {
@@ -129,13 +184,13 @@ let
         )
       ) containers;
 
-    # lokiAddress defaults to what a sibling container uses: the stormwing
-    # containers reach Loki over the bridge, the aerialis ones directly.
+    # lokiAddress defaults to what a sibling container uses: the aerialis
+    # containers reach Loki directly, those of remote hosts over the bridge.
     mkMonitoring =
       {
         host,
         lokiAddress ? (
-          if host == "stormwing" then monitoring.bridge.address else monitoring.loki.containerAddress
+          if host == "aerialis" then monitoring.loki.containerAddress else monitoring.bridge.address
         ),
         units ? [ ],
         exporters ? [ ],
@@ -232,7 +287,7 @@ let
               };
             };
         systemd.services.cloudflared-metrics-proxy = mkTunnel {
-          bind = monitoring."${host}Containers".web-front;
+          bind = (monitoring.hostContainers host).web-front;
           listen = monitoring.ports.cloudflaredMetrics;
           target = "127.0.0.1:${toString monitoring.ports.cloudflaredMetrics}";
           after = [ "cloudflared-tunnel-garuda-cloudflared-legacy.service" ];
@@ -256,6 +311,7 @@ let
     # Untrusted CI containers: no default modules, no user flake config.
     mkUntrustedRunner =
       {
+        host,
         user,
         home,
         key,
@@ -265,8 +321,7 @@ let
       {
         garuda =
           mkMonitoring {
-            host = "stormwing";
-            inherit units;
+            inherit host units;
           }
           // {
             services.compose-runner = runners;

@@ -38,6 +38,7 @@ let
           "/"
           "/data_1"
           "/data_2"
+          "/data"
         ];
         format = "{size-used} / {size-total} ({size-percentage}) - {filesystem}";
       }

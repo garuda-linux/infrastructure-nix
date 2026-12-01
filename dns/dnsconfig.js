@@ -37,6 +37,8 @@ D("garudalinux.org", REG_NONE, CF_MANAGE_COMMENTS, DnsProvider(DNS_CLOUDFLAREAPI
     TXT("_dmarc", "v=DMARC1;  p=none; rua=mailto:a30ca0d65efb4cae8fdc80e3934371c2@dmarc-reports.cloudflare.net"),
     TXT("mail._domainkey", "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDiUCPvD13QrzyPKlRKfZD01s8KOC5uSYjoRTahrJPNvmTd8MXe1rrN9hMFaZnSA/XJlEQqfbzYjgKSn2dAhv22dH/+5lHtYOINaahRAB9sITaxI9RqrwW7dkEDY4rrX9QDBml/NwH0PC7Qtnyg+zDmJ/GSnU1y1hSWQE76f/o7zwIDAQAB"),
     A("aerialis", "157.180.57.100"),
+    A("hope", "65.108.193.164"),
+    AAAA("hope", "2a01:4f9:1a:95ad::2"),
     CNAME("bin", "aerialis.garudalinux.org.", CF_PROXY_ON),
     CNAME("bitwarden", "aerialis.garudalinux.org.", CF_PROXY_ON),
     CNAME("builds", "stormwing.garudalinux.org."),

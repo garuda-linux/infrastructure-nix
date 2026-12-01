@@ -134,8 +134,8 @@ Our monitoring stack is self-hosted and defined in `nixos/services/monitoring`, 
 It consists of Prometheus for metrics, Loki for logs, Grafana for dashboards and Alertmanager for alerting, plus
 Fluent Bit and node_exporter agents that hosts and containers opt into via `garuda.monitoring`.
 
-Because both hosts run their own `10.0.5.0/24` container bridge, the monitoring container cannot reach stormwing's
-containers directly - stormwing proxies their exporters and relays their logs over the Tailnet instead. See
+Because every host runs its own `10.0.5.0/24` container bridge, the monitoring container cannot reach the containers
+of stormwing and hope directly - these hosts proxy their exporters and relay their logs over the Tailnet instead. See
 [Monitoring](./services/monitoring.md) for details.
 
 ## Where configuration lives

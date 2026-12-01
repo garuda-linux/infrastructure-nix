@@ -2539,7 +2539,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"node-stormwing-containers\", instance=~\".*runner.*\", mode=\"idle\"}[5m])))",
+                        "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=~\"node-(stormwing|hope)-containers\", instance=~\".*runner.*\", mode=\"idle\"}[5m])))",
                         "legendFormat": "{{instance}}"
                       }
                     },
@@ -2714,7 +2714,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "100 * (1 - avg by (instance) (node_memory_MemAvailable_bytes{job=\"node-stormwing-containers\", instance=~\".*runner.*\"} / node_memory_MemTotal_bytes{job=\"node-stormwing-containers\", instance=~\".*runner.*\"}))",
+                        "expr": "100 * (1 - avg by (instance) (node_memory_MemAvailable_bytes{job=~\"node-(stormwing|hope)-containers\", instance=~\".*runner.*\"} / node_memory_MemTotal_bytes{job=~\"node-(stormwing|hope)-containers\", instance=~\".*runner.*\"}))",
                         "legendFormat": "{{instance}}"
                       }
                     },
