@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-8bfc5685.js";
+            window.path_to_searchindex_js = "searchindex-47d429b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-fe6e4381.js"></script>
+        <script src="toc-df9ee502.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -337,8 +337,8 @@ pre-commit run --all-files # only runs the pre-commit tools on all files
 <p>Our monitoring stack is self-hosted and defined in <code>nixos/services/monitoring</code>, replacing the previous Netdata setup.
 It consists of Prometheus for metrics, Loki for logs, Grafana for dashboards and Alertmanager for alerting, plus
 Fluent Bit and node_exporter agents that hosts and containers opt into via <code>garuda.monitoring</code>.</p>
-<p>Because both hosts run their own <code>10.0.5.0/24</code> container bridge, the monitoring container cannot reach stormwing’s
-containers directly - stormwing proxies their exporters and relays their logs over the Tailnet instead. See
+<p>Because every host runs its own <code>10.0.5.0/24</code> container bridge, the monitoring container cannot reach the containers
+of stormwing and hope directly - these hosts proxy their exporters and relay their logs over the Tailnet instead. See
 <a href="#monitoring-1">Monitoring</a> for details.</p>
 <h2 id="where-configuration-lives"><a class="header" href="#where-configuration-lives">Where configuration lives</a></h2>
 <ul>
@@ -552,7 +552,7 @@ after the restore.</li>
 tracked as an open task.</li>
 </ul>
 <h2 id="what-is-backed-up"><a class="header" href="#what-is-backed-up">What is backed up</a></h2>
-<p>Both hosts back up to the Hetzner storage box <code>u342919.your-storagebox.de</code> (port 23), each into its own repository.
+<p>All hosts back up to the Hetzner storage box <code>u342919.your-storagebox.de</code> (port 23), each into its own repository.
 Configuration: <code>garuda.backup.borgmatic</code> in <code>nixos/hosts/&lt;host&gt;.nix</code>, module <code>nixos/services/backup.nix</code>.</p>
 <div class="table-wrapper">
 <table>
@@ -562,6 +562,7 @@ Configuration: <code>garuda.backup.borgmatic</code> in <code>nixos/hosts/&lt;hos
 <tbody>
 <tr><td>aerialis</td><td><code>./aerialis</code></td><td><code>/data_1/containers</code> (without <code>postgres/data</code>), <code>/data_1/persistent</code>, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, <code>pg_dumpall</code> of the postgres container</td></tr>
 <tr><td>stormwing</td><td><code>./stormwing</code></td><td><code>/data_1/persistent</code>, chaotic-v4 state, web-front certificates, runner configs</td></tr>
+<tr><td>hope</td><td><code>./hope</code></td><td><code>/data_1/persistent</code>, runner configs</td></tr>
 </tbody>
 </table>
 </div>
@@ -733,45 +734,41 @@ They are responsible for the well-being of the infrastructure and its developmen
 <h2 id="maintainers"><a class="header" href="#maintainers">Maintainers</a></h2>
 <p>Maintainers have restricted access, which allows them to use <code>buildiso</code> to build new ISO files via the <code>iso-runner</code>
 container.</p>
-<pre><code class="language-nix">    users.frank = {
+<pre><code class="language-nix">    users.frank = lib.mkIf config.services.garuda-iso.enable {
       home = "/home/frank";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf config.services.garuda-iso.enable [ keys.frank ];
-      shell = lib.mkIf (!config.services.garuda-iso.enable) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.frank ];
       uid = lib.mkIf garuda-lib.unifiedUID 1007;
     };
 </code></pre>
 <h2 id="chaotic-aur-maintainers"><a class="header" href="#chaotic-aur-maintainers">Chaotic-AUR maintainers</a></h2>
 <p>Chaotic-AUR maintainers have access to the builder containers of our infrastructure.
 They may operate the repository by doing all kinds of packaging-related tasks such as adding or removing those.</p>
-<pre><code class="language-nix">    users.technetium = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+<pre><code class="language-nix">    users.technetium = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/technetium";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.technetium1 ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.technetium1 ];
       uid = lib.mkIf garuda-lib.unifiedUID 1004;
     };
-    users.alexjp = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+    users.alexjp = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/alexjp";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.alexjp ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.alexjp ];
       uid = lib.mkIf garuda-lib.unifiedUID 1005;
     };
-    users.xiota = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+    users.xiota = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/xiota";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.xiota ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.xiota ];
       uid = lib.mkIf garuda-lib.unifiedUID 1006;
     };
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="aerialis"><a class="header" href="#aerialis">aerialis</a></h1>
-<p>This is one of the two main infrastructure hosts (see also: stormwing). All services and containers for aerialis are defined in <code>nixos/hosts/aerialis.nix</code> and its submodules.</p>
+<p>This is one of the main infrastructure hosts (see also: stormwing, hope). All services and containers for aerialis are defined in <code>nixos/hosts/aerialis.nix</code> and its submodules.</p>
 <h2 id="host-configuration"><a class="header" href="#host-configuration">Host configuration</a></h2>
 <pre><code class="language-nix">{
   garuda-lib,
@@ -898,6 +895,7 @@ in
 
   services.garuda-nspawn = {
     dockerCache = "/data_1/dockercache/";
+    logDir = "/data_1/container-logs/";
 
     containers = garuda-lib.mkContainers {
       dir = ./aerialis;
@@ -1003,6 +1001,11 @@ in
               name = "rspamd";
               hostPath = "/data_1/containers/mail/rspamd";
               mountPoint = "/var/lib/redis-rspamd";
+            }
+            {
+              name = "postgresql";
+              hostPath = "/data_1/containers/mail/postgresql";
+              mountPoint = "/var/lib/postgresql";
             }
             {
               name = "vmail";
@@ -1156,113 +1159,112 @@ in
 <p>The disk layout, SSH configuration, container bridge (<code>br0</code>) and impermanence are shared with stormwing and live in
 <code>nixos/modules/special/newgen.nix</code>. Hardware-specific settings (kernel, microcode, SMT, smartd) come from
 <code>nixos/modules/special/hetzner-ex44.nix</code>.</p>
-<pre><code class="language-nix">_: {
-  # We want to have same UID's in all containers to allow sharing home directories
-  garuda-lib.unifiedUID = true;
-
-  fileSystems."/" = {
-    device = "none";
-    fsType = "tmpfs";
-    options = [
-      "defaults"
-      "size=50%"
-      "mode=755"
-    ];
+<pre><code class="language-nix">{ config, lib, ... }:
+let
+  inherit (config.garuda.newgen) dataDir;
+  persistentDir = "${dataDir}/persistent";
+in
+{
+  options.garuda.newgen.dataDir = lib.mkOption {
+    type = lib.types.str;
+    default = "/data_1";
+    description = "Filesystem that holds /nix and the persistent state.";
   };
 
-  fileSystems."/data_1" = {
-    device = "/dev/disk/by-label/NIXROOT";
-    fsType = "ext4";
-    neededForBoot = true;
-    options = [
-      "defaults"
-      "noatime"
-      "nodiratime"
-      "errors=remount-ro"
-    ];
-    depends = [ "/" ];
-  };
+  config = {
+    # We want to have same UID's in all containers to allow sharing home directories
+    garuda-lib.unifiedUID = true;
 
-  fileSystems."/data_2" = {
-    device = "/dev/disk/by-label/NIXDATA";
-    fsType = "btrfs";
-    options = [
-      "defaults"
-      "noatime"
-      "nodiratime"
-      "compress=zstd:1"
-    ];
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-label/NIXBOOT";
-    fsType = "vfat";
-  };
-
-  fileSystems."/nix" = {
-    device = "/data_1/nix";
-    fsType = "none";
-    options = [ "bind" ];
-    depends = [
-      "/data_1"
-    ];
-  };
-
-  services.openssh = {
-    ports = [ 666 ];
-    hostKeys = [
-      {
-        type = "ed25519";
-        path = "/data_1/persistent/etc/ssh/ssh_host_ed25519_key";
-      }
-      {
-        type = "rsa";
-        bits = 4096;
-        path = "/data_1/persistent/etc/ssh/ssh_host_rsa_key";
-      }
-    ];
-  };
-
-  services.garuda-nspawn = {
-    bridgeInterface = "br0";
-    hostInterface = "eth0";
-    hostIp = "10.0.5.1";
-    defaults = {
-      maxMemorySoft = 48318382080; # 45 GiB
-      maxMemoryHard = 53687091200; # 50 GiB
-      maxCpu = 18;
+    fileSystems."/" = {
+      device = "none";
+      fsType = "tmpfs";
+      options = [
+        "defaults"
+        "size=50%"
+        "mode=755"
+      ];
     };
-  };
 
-  networking.firewall.trustedInterfaces = [ "br0" ];
+    # The disks behind dataDir, /nix and /boot come from newgen-disks.nix or a disko config
+    fileSystems.${dataDir} = {
+      neededForBoot = true;
+      depends = [ "/" ];
+    };
 
-  garuda-lib.sshkeys = {
-    ed25519 = "/data_1/persistent/etc/ssh/ssh_host_ed25519_key";
-    rsa = "/data_1/persistent/etc/ssh/ssh_host_rsa_key";
-  };
+    services.openssh = {
+      ports = [ 666 ];
+      hostKeys = [
+        {
+          type = "ed25519";
+          path = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
+        }
+        {
+          type = "rsa";
+          bits = 4096;
+          path = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
+        }
+      ];
+    };
 
-  environment.persistence."/data_1/persistent" = {
-    enable = true;
-    hideMounts = true;
-    directories = [
-      "/home"
-      "/var/cache/netdata"
-      "/var/cache/tailscale"
-      "/var/lib/borgmatic"
-      "/var/lib/netdata"
-      "/var/lib/nixos"
-      "/var/lib/tailscale"
-      "/var/lib/vnstat"
-      "/var/log"
+    services.garuda-nspawn = {
+      bridgeInterface = "br0";
+      hostInterface = "eth0";
+      hostIp = "10.0.5.1";
+      defaults = {
+        maxMemorySoft = 48318382080; # 45 GiB
+        maxMemoryHard = 53687091200; # 50 GiB
+        maxCpu = 18;
+      };
+    };
+
+    # Hetzner vSwitch, its MTU is fixed at 1400
+    networking.vlans.vswitch = {
+      id = config.garuda-lib.vswitch.vlan;
+      interface = "eth0";
+    };
+    networking.interfaces.vswitch = {
+      mtu = 1400;
+      ipv4.addresses = [
+        {
+          address = config.garuda-lib.vswitch.ips.${config.networking.hostName};
+          prefixLength = 24;
+        }
+      ];
+    };
+
+    networking.firewall.trustedInterfaces = [
+      "br0"
+      "vswitch"
     ];
-    files = [
-      "/etc/machine-id"
-    ];
-  };
 
-  security.sudo.extraConfig = ''
-    Defaults lecture = never
-  '';
+    garuda-lib.sshkeys = {
+      ed25519 = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
+      rsa = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
+    };
+
+    environment.persistence.${persistentDir} = {
+      enable = true;
+      hideMounts = true;
+      directories = [
+        "/home"
+        "/var/cache/netdata"
+        "/var/cache/tailscale"
+        "/var/lib/borgmatic"
+        "/var/lib/netdata"
+        "/var/lib/nixos"
+        "/var/lib/tailscale"
+        "/var/lib/vnstat"
+        "/var/log"
+      ];
+      files = [
+        "/etc/machine-id"
+      ];
+    };
+
+    security.sudo.extraConfig = ''
+      Defaults lecture = never
+    '';
+  };
 }
 </code></pre>
 <h2 id="containersservices"><a class="header" href="#containersservices">Containers/services</a></h2>
@@ -1353,7 +1355,7 @@ in
 <h3 id="docker-containers"><a class="header" href="#docker-containers">Docker containers</a></h3>
 <pre><code class="language-yaml">services:
   chaotic-backend:
-    image: ghcr.io/chaotic-cx/chaotic-next:2.10.2
+    image: ghcr.io/chaotic-cx/chaotic-next:2.10.3
     container_name: chaotic-backend
     deploy:
       restart_policy:
@@ -1937,6 +1939,8 @@ in
   # Postmaster alias
   services.postfix.postmasterAlias = "root@garudalinux.org";
 
+  services.postgresql.package = pkgs.postgresql_18;
+
   # Web UI
   services.roundcube = {
     enable = true;
@@ -2193,6 +2197,7 @@ and how alerts are routed.</p>
 <h2 id="nix-expression-6"><a class="header" href="#nix-expression-6">Nix expression</a></h2>
 <pre><code class="language-nix">{
   config,
+  lib,
   garuda-lib,
   sources,
   ...
@@ -2311,15 +2316,17 @@ in
             };
           }) mon.nodeContainerTargets;
         }
-        {
-          job_name = "node-stormwing-containers";
-          static_configs = map (t: {
-            targets = [ t.target ];
-            labels = {
-              inherit (t) instance;
-            };
-          }) mon.stormwingNodeContainerTargets;
-        }
+      ]
+      ++ lib.mapAttrsToList (host: targets: {
+        job_name = "node-${host}-containers";
+        static_configs = map (t: {
+          targets = [ t.target ];
+          labels = {
+            inherit (t) instance;
+          };
+        }) targets;
+      }) mon.remoteNodeContainerTargets
+      ++ [
         {
           job_name = "nginx";
           static_configs = [
@@ -2638,6 +2645,8 @@ in
     volumes:
       - ./openqa.ini:/data/conf/openqa.ini:ro
       - ./database.ini:/data/conf/database.ini:ro
+      # Patched upstream start script, caps webui prefork workers at 8
+      - ./run_openqa.sh:/root/run_openqa.sh:ro
       - /var/lib/openqa-data/factory:/data/factory
       - /var/lib/openqa-data/images:/data/images
       - /var/lib/openqa-data/testresults:/data/testresults
@@ -3297,7 +3306,7 @@ in
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="stormwing"><a class="header" href="#stormwing">stormwing</a></h1>
-<p>This is one of the two main infrastructure hosts (see also: aerialis). All services and containers for stormwing are defined in <code>nixos/hosts/stormwing.nix</code> and its submodules.</p>
+<p>This is one of the main infrastructure hosts (see also: aerialis, hope). All services and containers for stormwing are defined in <code>nixos/hosts/stormwing.nix</code> and its submodules.</p>
 <h2 id="host-configuration-1"><a class="header" href="#host-configuration-1">Host configuration</a></h2>
 <pre><code class="language-nix">{
   config,
@@ -3307,27 +3316,6 @@ in
 }:
 let
   mon = garuda-lib.monitoring;
-
-  mkTailnetProxy =
-    {
-      name,
-      container,
-      port,
-      targetPort ? port,
-      description,
-    }:
-    {
-      inherit name;
-      bind = mon.tailnetIPs.stormwing;
-      listen = port;
-      target = "${mon.stormwingContainers.${container}}:${toString targetPort}";
-      after = [
-        "tailscaled.service"
-        "container@${container}.service"
-      ];
-      wants = [ "container@${container}.service" ];
-      inherit description;
-    };
 in
 {
   imports = [
@@ -3440,10 +3428,11 @@ in
 
   services.garuda-nspawn = {
     dockerCache = "/data_2/dockercache/";
+    logDir = "/data_2/container-logs/";
 
     containers = garuda-lib.mkContainers {
       dir = ./stormwing;
-      ips = mon.stormwingContainers;
+      ips = mon.remoteHosts.stormwing.containers;
       containers = {
         chaotic-v4 = {
           mounts = [
@@ -3657,41 +3646,15 @@ in
 
   systemd.services = garuda-lib.mkTunnels (
     [
-      (mkTailnetProxy {
+      (garuda-lib.mkTailnetProxy {
+        host = "stormwing";
         name = "nginx-tailnet-proxy";
         container = "web-front";
         port = mon.ports.nginxExporter;
         description = "Expose web-front nginx exporter to Tailnet only";
       })
-      {
-        name = "loki-relay";
-        bind = mon.bridge.address;
-        listen = mon.stormwingLokiRelay.listenPort;
-        target = mon.stormwingLokiRelay.target;
-        after = [ "tailscaled.service" ];
-        description = "Relay stormwing container logs to Loki on aerialis";
-      }
     ]
-    ++ map (
-      p:
-      mkTailnetProxy {
-        name = "node-exporter-${p.name}-tailnet-proxy";
-        container = p.name;
-        inherit (p) port;
-        targetPort = mon.ports.nodeExporter;
-        description = "Expose ${p.name} node exporter to Tailnet only";
-      }
-    ) mon.stormwingNodeProxies
-    ++ map (
-      p:
-      mkTailnetProxy {
-        name = "service-${p.name}-tailnet-proxy";
-        inherit (p) container;
-        inherit (p) port;
-        inherit (p) targetPort;
-        description = "Expose ${p.container} ${toString p.targetPort} to Tailnet only";
-      }
-    ) mon.stormwingServiceProxies
+    ++ garuda-lib.mkRemoteHostTunnels "stormwing"
   );
 
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
@@ -3704,116 +3667,115 @@ in
 }
 </code></pre>
 <h2 id="shared-host-configuration-1"><a class="header" href="#shared-host-configuration-1">Shared host configuration</a></h2>
-<p>The disk layout, SSH configuration, container bridge (<code>br0</code>) and impermanence are shared with aerialis and live in
-<code>nixos/modules/special/newgen.nix</code>. Hardware-specific settings (kernel, microcode, SMT, smartd) come from
+<p>The SSH configuration, container bridge (<code>br0</code>) and impermanence are shared with aerialis and live in
+<code>nixos/modules/special/newgen.nix</code>, the disk mounts in <code>nixos/modules/special/newgen-disks.nix</code>. Hardware-specific settings (kernel, microcode, SMT, smartd) come from
 <code>nixos/modules/special/hetzner-ex44.nix</code>.</p>
-<pre><code class="language-nix">_: {
-  # We want to have same UID's in all containers to allow sharing home directories
-  garuda-lib.unifiedUID = true;
-
-  fileSystems."/" = {
-    device = "none";
-    fsType = "tmpfs";
-    options = [
-      "defaults"
-      "size=50%"
-      "mode=755"
-    ];
+<pre><code class="language-nix">{ config, lib, ... }:
+let
+  inherit (config.garuda.newgen) dataDir;
+  persistentDir = "${dataDir}/persistent";
+in
+{
+  options.garuda.newgen.dataDir = lib.mkOption {
+    type = lib.types.str;
+    default = "/data_1";
+    description = "Filesystem that holds /nix and the persistent state.";
   };
 
-  fileSystems."/data_1" = {
-    device = "/dev/disk/by-label/NIXROOT";
-    fsType = "ext4";
-    neededForBoot = true;
-    options = [
-      "defaults"
-      "noatime"
-      "nodiratime"
-      "errors=remount-ro"
-    ];
-    depends = [ "/" ];
-  };
+  config = {
+    # We want to have same UID's in all containers to allow sharing home directories
+    garuda-lib.unifiedUID = true;
 
-  fileSystems."/data_2" = {
-    device = "/dev/disk/by-label/NIXDATA";
-    fsType = "btrfs";
-    options = [
-      "defaults"
-      "noatime"
-      "nodiratime"
-      "compress=zstd:1"
-    ];
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-label/NIXBOOT";
-    fsType = "vfat";
-  };
-
-  fileSystems."/nix" = {
-    device = "/data_1/nix";
-    fsType = "none";
-    options = [ "bind" ];
-    depends = [
-      "/data_1"
-    ];
-  };
-
-  services.openssh = {
-    ports = [ 666 ];
-    hostKeys = [
-      {
-        type = "ed25519";
-        path = "/data_1/persistent/etc/ssh/ssh_host_ed25519_key";
-      }
-      {
-        type = "rsa";
-        bits = 4096;
-        path = "/data_1/persistent/etc/ssh/ssh_host_rsa_key";
-      }
-    ];
-  };
-
-  services.garuda-nspawn = {
-    bridgeInterface = "br0";
-    hostInterface = "eth0";
-    hostIp = "10.0.5.1";
-    defaults = {
-      maxMemorySoft = 48318382080; # 45 GiB
-      maxMemoryHard = 53687091200; # 50 GiB
-      maxCpu = 18;
+    fileSystems."/" = {
+      device = "none";
+      fsType = "tmpfs";
+      options = [
+        "defaults"
+        "size=50%"
+        "mode=755"
+      ];
     };
-  };
 
-  networking.firewall.trustedInterfaces = [ "br0" ];
+    # The disks behind dataDir, /nix and /boot come from newgen-disks.nix or a disko config
+    fileSystems.${dataDir} = {
+      neededForBoot = true;
+      depends = [ "/" ];
+    };
 
-  garuda-lib.sshkeys = {
-    ed25519 = "/data_1/persistent/etc/ssh/ssh_host_ed25519_key";
-    rsa = "/data_1/persistent/etc/ssh/ssh_host_rsa_key";
-  };
+    services.openssh = {
+      ports = [ 666 ];
+      hostKeys = [
+        {
+          type = "ed25519";
+          path = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
+        }
+        {
+          type = "rsa";
+          bits = 4096;
+          path = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
+        }
+      ];
+    };
 
-  environment.persistence."/data_1/persistent" = {
-    enable = true;
-    hideMounts = true;
-    directories = [
-      "/home"
-      "/var/cache/netdata"
-      "/var/cache/tailscale"
-      "/var/lib/borgmatic"
-      "/var/lib/netdata"
-      "/var/lib/nixos"
-      "/var/lib/tailscale"
-      "/var/lib/vnstat"
-      "/var/log"
+    services.garuda-nspawn = {
+      bridgeInterface = "br0";
+      hostInterface = "eth0";
+      hostIp = "10.0.5.1";
+      defaults = {
+        maxMemorySoft = 48318382080; # 45 GiB
+        maxMemoryHard = 53687091200; # 50 GiB
+        maxCpu = 18;
+      };
+    };
+
+    # Hetzner vSwitch, its MTU is fixed at 1400
+    networking.vlans.vswitch = {
+      id = config.garuda-lib.vswitch.vlan;
+      interface = "eth0";
+    };
+    networking.interfaces.vswitch = {
+      mtu = 1400;
+      ipv4.addresses = [
+        {
+          address = config.garuda-lib.vswitch.ips.${config.networking.hostName};
+          prefixLength = 24;
+        }
+      ];
+    };
+
+    networking.firewall.trustedInterfaces = [
+      "br0"
+      "vswitch"
     ];
-    files = [
-      "/etc/machine-id"
-    ];
-  };
 
-  security.sudo.extraConfig = ''
-    Defaults lecture = never
-  '';
+    garuda-lib.sshkeys = {
+      ed25519 = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
+      rsa = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
+    };
+
+    environment.persistence.${persistentDir} = {
+      enable = true;
+      hideMounts = true;
+      directories = [
+        "/home"
+        "/var/cache/netdata"
+        "/var/cache/tailscale"
+        "/var/lib/borgmatic"
+        "/var/lib/netdata"
+        "/var/lib/nixos"
+        "/var/lib/tailscale"
+        "/var/lib/vnstat"
+        "/var/log"
+      ];
+      files = [
+        "/etc/machine-id"
+      ];
+    };
+
+    security.sudo.extraConfig = ''
+      Defaults lecture = never
+    '';
+  };
 }
 </code></pre>
 <h2 id="containersservices-1"><a class="header" href="#containersservices-1">Containers/services</a></h2>
@@ -3925,7 +3887,7 @@ in
   environment.systemPackages = [ wrapperScript ];
   security.sudo.extraRules = [
     {
-      users = [ "xiota" ];
+      users = [ "xiota" "technetium" ];
       commands = [
         {
           command = "${wrapperScript}/bin/chaotic-restart";
@@ -4449,6 +4411,7 @@ It is separate from the other GitLab runner to ensure only one build runs at a t
 
   inherit
     (garuda-lib.mkUntrustedRunner {
+      host = "stormwing";
       user = "stefan";
       home = "/home/stefan";
       key = keys.stefan;
@@ -4528,6 +4491,7 @@ sudo systemctl restart compose-runner-gitlab-runner
 
   inherit
     (garuda-lib.mkUntrustedRunner {
+      host = "stormwing";
       user = "pedrohlc";
       home = "/home/pedrohlc";
       key = keys.pedrohlc;
@@ -4849,6 +4813,347 @@ in
   };
 
   system.stateVersion = "25.05";
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="hope"><a class="header" href="#hope">hope</a></h1>
+<p>hope is a Hetzner EX44 that runs the CI runners. It takes over the GitHub runner and the NixOS GitLab runners of
+<a href="#stormwing">stormwing</a>. All services and containers of hope are defined in <code>nixos/hosts/hope.nix</code> and its
+submodules.</p>
+<h2 id="network"><a class="header" href="#network">Network</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Item</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>IPv4</td><td><code>65.108.193.164/26</code></td></tr>
+<tr><td>IPv6</td><td><code>2a01:4f9:1a:95ad::2</code></td></tr>
+<tr><td>Tailnet IP</td><td><code>100.100.1.30</code></td></tr>
+<tr><td>vSwitch IP</td><td><code>10.0.0.30</code> (VLAN 4000)</td></tr>
+<tr><td>SSH port</td><td><code>666</code></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="host-configuration-2"><a class="header" href="#host-configuration-2">Host configuration</a></h2>
+<pre><code class="language-nix">{
+  config,
+  garuda-lib,
+  lib,
+  ...
+}:
+let
+  mon = garuda-lib.monitoring;
+  isoDir = "/data/iso/image-builder";
+in
+{
+  imports = [
+    ../modules
+    ./../modules/special/hetzner-ex44.nix
+  ];
+
+  systemd.tmpfiles.rules = [
+    "d ${isoDir} 0755 root root" # ISOs of the image-builder CI
+    "e ${isoDir}/*/staging - - - 2d" # Staging dirs left by cancelled pipelines
+  ];
+
+  garuda =
+    garuda-lib.mkMonitoring {
+      host = "hope";
+      lokiAddress = mon.loki.tailnetAddress;
+      hostInfo = true;
+      units = [
+        "borgmatic.service"
+        "borgmatic.timer"
+        "sshd.service"
+        "tailscaled.service"
+      ];
+      exporters = [
+        "smartctlExporter"
+        "borgmaticExporter"
+      ];
+    }
+    // {
+      newgen.dataDir = "/data";
+      backup.borgmatic = {
+        enable = true;
+        name = "hope";
+        user = "u342919";
+        host = "u342919.your-storagebox.de";
+        port = 23;
+        label = "hetzner";
+        sshKeySecret = "backup/ssh_hope";
+        knownHosts = [
+          {
+            name = "storagebox-ed25519";
+            publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs"; # pragma: allowlist secret
+          }
+        ];
+        sourceDirectories = [
+          "/data/persistent/etc"
+          "/data/persistent/var/lib/nixos"
+          "/data/persistent/var/lib/borgmatic"
+          "/data/persistent/var/lib/vnstat"
+          "/data/persistent/var/lib/tailscale"
+          "/data/containers/github-runner/ssh"
+          "/data/containers/gitlab-runner/gitlab-runner"
+        ];
+      };
+    };
+
+  zramSwap.enable = true;
+
+  networking = {
+    defaultGateway = "65.108.193.129";
+    defaultGateway6 = {
+      address = "fe80::1";
+      interface = "eth0";
+    };
+    hostName = "hope";
+    interfaces."eth0" = {
+      ipv4.addresses = [
+        {
+          address = "65.108.193.164";
+          prefixLength = 26;
+        }
+      ];
+      ipv6.addresses = [
+        {
+          address = "2a01:4f9:1a:95ad::2";
+          prefixLength = 64;
+        }
+      ];
+    };
+  };
+
+  services.garuda-nspawn = {
+    dockerCache = "/data/dockercache/";
+    logDir = "/data/container-logs/";
+
+    containers = garuda-lib.mkContainers {
+      dir = ./hope;
+      ips = mon.remoteHosts.hope.containers;
+      containers = {
+        github-runner = {
+          mounts = [
+            {
+              name = "token";
+              hostPath = config.sops.secrets."compose/github-runner".path;
+              mountPoint = "/var/.github-runner.env";
+              readOnly = true;
+            }
+            {
+              name = "ssh-keys";
+              hostPath = "/data/containers/github-runner/ssh";
+              mountPoint = "/etc/ssh";
+            }
+            {
+              name = "github-cache";
+              hostPath = "/data/cache/github-runner";
+              mountPoint = "/var/cache/github-runner";
+            }
+          ];
+          forwardPorts = [
+            {
+              containerPort = 22;
+              hostPort = 230;
+            }
+          ];
+          nspawn = {
+            ephemeral = lib.mkForce true;
+          };
+          defaults = false;
+          needsDocker = true;
+        };
+
+        gitlab-runner = {
+          mounts = [
+            {
+              name = "nix-cache";
+              hostPath = "/data/containers/gitlab-runner/nix";
+              mountPoint = "/nix";
+            }
+            {
+              name = "gitlab-runner";
+              hostPath = "/data/containers/gitlab-runner/gitlab-runner";
+              mountPoint = "/var/lib/private/gitlab-runner";
+            }
+            {
+              name = "iso-image-builder";
+              hostPath = isoDir;
+              mountPoint = "/srv/iso/image-builder";
+            }
+          ];
+          forwardPorts = [
+            {
+              containerPort = 22;
+              hostPort = 260;
+            }
+          ];
+          needsDocker = true;
+          needsKvm = true;
+
+          # The Lima and VM disk step of image-builder mounts loop partitions
+          needsLoopPartitions = true;
+
+          # Docker userns-remap (unprivileged `nix` runner) needs an unmasked /proc
+          writableApiVfs = true;
+        };
+      };
+    };
+  };
+
+  systemd.services = garuda-lib.mkTunnels (garuda-lib.mkRemoteHostTunnels "hope");
+
+  sops.secrets."compose/github-runner" = { };
+}
+</code></pre>
+<h2 id="containersservices-2"><a class="header" href="#containersservices-2">Containers/services</a></h2>
+<ul>
+<li><a href="#github-runner-hope">github-runner</a>: GitHub Actions runner.</li>
+<li><a href="#gitlab-runner-hope">gitlab-runner</a>: NixOS GitLab runners with the shared Nix store.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="github-runner-hope"><a class="header" href="#github-runner-hope">github-runner (hope)</a></h1>
+<p>This container runs the GitHub Actions runner of the <code>chaotic-cx</code> organization with the label <code>nyxbuilder</code>. The
+runner is the <code>myoung34/github-runner</code> Docker image, started by the <code>compose-runner-github-runner</code> unit. Every job
+gets a fresh runner (<code>EPHEMERAL: true</code>).</p>
+<p>The container is untrusted and does not get the regular Garuda configuration. To get a shell, run
+<code>nixos-container root-login github-runner</code> on <a href="#hope">hope</a>.</p>
+<h2 id="restarting-the-runner"><a class="header" href="#restarting-the-runner">Restarting the runner</a></h2>
+<pre><code class="language-bash">sudo systemctl restart compose-runner-github-runner
+</code></pre>
+<h2 id="nix-expression-18"><a class="header" href="#nix-expression-18">Nix expression</a></h2>
+<pre><code class="language-nix">{
+  garuda-lib,
+  inputs,
+  keys,
+  ...
+}:
+{
+  imports = [
+    inputs.nix-topology.nixosModules.default
+    inputs.sops-nix.nixosModules.sops
+    ../../modules/garuda-lib.nix
+    ../../modules/hardening.nix
+    ../../modules/motd.nix
+    ../../modules/topology.nix
+    ../../services/compose-runner/compose-runner.nix
+    ../../services/mk.nix
+    ../../services/monitoring
+  ];
+
+  inherit
+    (garuda-lib.mkUntrustedRunner {
+      host = "hope";
+      user = "pedrohlc";
+      home = "/home/pedrohlc";
+      key = keys.pedrohlc;
+      units = [
+        "compose-runner-github-runner.service"
+        "docker.service"
+      ];
+      runners = {
+        github-runner = {
+          envfile = "/var/.github-runner.env";
+          source = ../../../compose/github-runner;
+        };
+      };
+    })
+    garuda
+    nix
+    security
+    services
+    systemd
+    users
+    virtualisation
+    ;
+
+  system.stateVersion = "26.11";
+}
+</code></pre>
+<h3 id="docker-containers-6"><a class="header" href="#docker-containers-6">Docker containers</a></h3>
+<pre><code class="language-yaml">services:
+  github-runner:
+    image: myoung34/github-runner:latest
+    container_name: github-runner
+    privileged: true
+    environment:
+      ACCESS_TOKEN: ${ACCESS_TOKEN:-?err}
+      EPHEMERAL: true
+      LABELS: nyxbuilder
+      ORG_NAME: chaotic-cx
+      RUNNER_NAME: immortalis
+      RUNNER_SCOPE: org
+      RUNNER_WORKDIR: /var/cache/github-runner/work
+    volumes: ['/var/cache/github-runner/work:/var/cache/github-runner/work']
+    restart: 'no'
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="gitlab-runner-hope"><a class="header" href="#gitlab-runner-hope">gitlab-runner (hope)</a></h1>
+<p>This container runs the NixOS GitLab runners <code>hope-nix-caching</code> and <code>hope-nix-privileged</code>. Both build through the
+nix-daemon of the container, so all jobs share one Nix store and do not download the same paths again.</p>
+<h2 id="runners"><a class="header" href="#runners">Runners</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Runner</th><th>Tag</th><th>Mode</th></tr>
+</thead>
+<tbody>
+<tr><td><code>hope-nix-caching</code></td><td><code>nix</code></td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
+<tr><td><code>hope-nix-privileged</code></td><td><code>nix-privileged</code></td><td>Privileged, no user namespace remapping (<code>--docker-userns host</code>), with <code>/dev/kvm</code>. Jobs run as root.</td></tr>
+</tbody>
+</table>
+</div>
+<p>A job only reaches these runners if its CI configuration sets the tag <code>nix</code> or <code>nix-privileged</code>.</p>
+<h2 id="nix-expression-19"><a class="header" href="#nix-expression-19">Nix expression</a></h2>
+<pre><code class="language-nix">{
+  config,
+  garuda-lib,
+  sources,
+  ...
+}:
+{
+  imports = sources.defaultModules ++ [ ../../modules ];
+
+  garuda = garuda-lib.mkMonitoring {
+    host = "hope";
+    units = [
+      "docker.service"
+      "gitlab-runner.service"
+    ];
+  };
+
+  networking.firewall.interfaces."eth0".allowedTCPPorts = [ 9252 ];
+
+  services.garuda-gitlab-runner = {
+    enable = true;
+    runners = {
+      hope-nix-caching = {
+        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-nix-caching".path;
+        nix-caching.enable = true;
+      };
+
+      # Privileged and root (no userns remap), with /dev/kvm.
+      # Set to "protected" in GitLab, so only main branch jobs reach it.
+      hope-nix-privileged = {
+        authenticationTokenConfigFile =
+          config.sops.secrets."gitlab-runner/runners/hope-nix-privileged".path;
+        nix-privileged.enable = true;
+        kvm.enable = true;
+        # The ISO jobs of image-builder write to /data/iso/image-builder on the host
+        dockerExtraVolumes = [ "/srv/iso/image-builder:/publish/iso" ];
+      };
+    };
+    volumeCleanup.enable = true;
+  };
+
+  sops.secrets = garuda-lib.mkSecrets [
+    "gitlab-runner/runners/hope-nix-caching"
+    "gitlab-runner/runners/hope-nix-privileged"
+  ];
+
+  system.stateVersion = "26.11";
 }
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -5584,16 +5889,19 @@ serves OpenMetrics on port 9900. Endpoints like this are declared with
 <p>Prometheus retention is bounded by <code>garuda.monitoring.prometheus.retentionTime</code> and <code>retentionSize</code>.
 Loki is bounded by <code>garuda.monitoring.loki.retentionPeriod</code>.</p>
 <h2 id="how-the-pieces-reach-each-other"><a class="header" href="#how-the-pieces-reach-each-other">How the pieces reach each other</a></h2>
-<p>Both hosts run their own <code>10.0.5.0/24</code> container bridge, so the monitoring container cannot reach stormwing’s
-containers at all. Stormwing therefore publishes them on its own Tailnet IP:</p>
+<p>Every host runs its own <code>10.0.5.0/24</code> container bridge, so the monitoring container cannot reach the containers of
+stormwing and hope at all. These remote hosts are listed in <code>garuda-lib.monitoring.remoteHosts</code> and publish their
+containers on their own Tailnet IP (<code>garuda-lib.mkRemoteHostTunnels</code>):</p>
 <ul>
-<li>each stormwing container’s node_exporter is proxied on <code>31000 + last octet of the container IP</code>
-(<code>garuda-lib.monitoring.stormwingNodeProxies</code>)</li>
-<li>the GitLab runner and web-front cloudflared metrics are proxied on 39252 and 32041 respectively
-(<code>stormwingServiceProxies</code>)</li>
-<li>stormwing container logs are shipped to the bridge address and relayed by the <code>loki-relay</code> unit to
-<code>aerialis:3030</code>, where <code>loki-tailnet-proxy</code> forwards them into the monitoring container</li>
+<li>each container’s node_exporter is proxied on <code>31000 + last octet of the container IP</code> (<code>nodeProxies</code>), scraped
+by the <code>node-&lt;host&gt;-containers</code> job</li>
+<li>the GitLab runner metrics are proxied on 39252, stormwing’s web-front cloudflared metrics on 32041
+(<code>serviceProxies</code>)</li>
+<li>container logs are shipped to the bridge address and relayed by the <code>loki-relay</code> unit to <code>aerialis:3030</code>, where
+<code>loki-tailnet-proxy</code> forwards them into the monitoring container</li>
 </ul>
+<p>Container names that exist on more than one host get the host appended to their <code>instance</code> label, for example
+<code>web-front-aerialis</code> and <code>gitlab-runner-hope</code>.</p>
 <p>The Chaotic-AUR mirrors are scraped over the Tailnet using MagicDNS short names, which is why the monitoring
 container runs its own tailscaled instead of going through a proxy on the host.</p>
 <h2 id="grafana"><a class="header" href="#grafana">Grafana</a></h2>

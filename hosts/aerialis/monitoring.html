@@ -36,10 +36,10 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-8bfc5685.js";
+            window.path_to_searchindex_js = "../../searchindex-47d429b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-fe6e4381.js"></script>
+        <script src="../../toc-df9ee502.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -190,6 +190,7 @@ and how alerts are routed.</p>
 <h2 id="nix-expression"><a class="header" href="#nix-expression">Nix expression</a></h2>
 <pre><code class="language-nix">{
   config,
+  lib,
   garuda-lib,
   sources,
   ...
@@ -308,15 +309,17 @@ in
             };
           }) mon.nodeContainerTargets;
         }
-        {
-          job_name = "node-stormwing-containers";
-          static_configs = map (t: {
-            targets = [ t.target ];
-            labels = {
-              inherit (t) instance;
-            };
-          }) mon.stormwingNodeContainerTargets;
-        }
+      ]
+      ++ lib.mapAttrsToList (host: targets: {
+        job_name = "node-${host}-containers";
+        static_configs = map (t: {
+          targets = [ t.target ];
+          labels = {
+            inherit (t) instance;
+          };
+        }) targets;
+      }) mon.remoteNodeContainerTargets
+      ++ [
         {
           job_name = "nginx";
           static_configs = [

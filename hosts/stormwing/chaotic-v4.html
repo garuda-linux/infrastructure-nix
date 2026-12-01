@@ -36,10 +36,10 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-8bfc5685.js";
+            window.path_to_searchindex_js = "../../searchindex-47d429b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-fe6e4381.js"></script>
+        <script src="../../toc-df9ee502.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -236,7 +236,7 @@ in
   environment.systemPackages = [ wrapperScript ];
   security.sudo.extraRules = [
     {
-      users = [ "xiota" ];
+      users = [ "xiota" "technetium" ];
       commands = [
         {
           command = "${wrapperScript}/bin/chaotic-restart";

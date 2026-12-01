@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-8bfc5685.js";
+            window.path_to_searchindex_js = "../searchindex-47d429b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-fe6e4381.js"></script>
+        <script src="../toc-df9ee502.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -221,39 +221,35 @@ They are responsible for the well-being of the infrastructure and its developmen
 <h2 id="maintainers"><a class="header" href="#maintainers">Maintainers</a></h2>
 <p>Maintainers have restricted access, which allows them to use <code>buildiso</code> to build new ISO files via the <code>iso-runner</code>
 container.</p>
-<pre><code class="language-nix">    users.frank = {
+<pre><code class="language-nix">    users.frank = lib.mkIf config.services.garuda-iso.enable {
       home = "/home/frank";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf config.services.garuda-iso.enable [ keys.frank ];
-      shell = lib.mkIf (!config.services.garuda-iso.enable) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.frank ];
       uid = lib.mkIf garuda-lib.unifiedUID 1007;
     };
 </code></pre>
 <h2 id="chaotic-aur-maintainers"><a class="header" href="#chaotic-aur-maintainers">Chaotic-AUR maintainers</a></h2>
 <p>Chaotic-AUR maintainers have access to the builder containers of our infrastructure.
 They may operate the repository by doing all kinds of packaging-related tasks such as adding or removing those.</p>
-<pre><code class="language-nix">    users.technetium = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+<pre><code class="language-nix">    users.technetium = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/technetium";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.technetium1 ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.technetium1 ];
       uid = lib.mkIf garuda-lib.unifiedUID 1004;
     };
-    users.alexjp = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+    users.alexjp = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/alexjp";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.alexjp ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.alexjp ];
       uid = lib.mkIf garuda-lib.unifiedUID 1005;
     };
-    users.xiota = {
-      extraGroups = lib.mkIf garuda-lib.chaoticUsers [ "chaotic_op" ];
+    users.xiota = lib.mkIf garuda-lib.chaoticUsers {
+      extraGroups = [ "chaotic_op" ];
       home = "/home/xiota";
       isNormalUser = true;
-      openssh.authorizedKeys.keyFiles = lib.mkIf garuda-lib.chaoticUsers [ keys.xiota ];
-      shell = lib.mkIf (!garuda-lib.chaoticUsers) "${pkgs.util-linux}/bin/nologin";
+      openssh.authorizedKeys.keyFiles = [ keys.xiota ];
       uid = lib.mkIf garuda-lib.unifiedUID 1006;
     };
 </code></pre>

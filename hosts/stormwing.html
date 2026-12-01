@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-8bfc5685.js";
+            window.path_to_searchindex_js = "../searchindex-47d429b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-fe6e4381.js"></script>
+        <script src="../toc-df9ee502.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -179,7 +179,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="stormwing"><a class="header" href="#stormwing">stormwing</a></h1>
-<p>This is one of the two main infrastructure hosts (see also: aerialis). All services and containers for stormwing are defined in <code>nixos/hosts/stormwing.nix</code> and its submodules.</p>
+<p>This is one of the main infrastructure hosts (see also: aerialis, hope). All services and containers for stormwing are defined in <code>nixos/hosts/stormwing.nix</code> and its submodules.</p>
 <h2 id="host-configuration"><a class="header" href="#host-configuration">Host configuration</a></h2>
 <pre><code class="language-nix">{
   config,
@@ -189,27 +189,6 @@
 }:
 let
   mon = garuda-lib.monitoring;
-
-  mkTailnetProxy =
-    {
-      name,
-      container,
-      port,
-      targetPort ? port,
-      description,
-    }:
-    {
-      inherit name;
-      bind = mon.tailnetIPs.stormwing;
-      listen = port;
-      target = "${mon.stormwingContainers.${container}}:${toString targetPort}";
-      after = [
-        "tailscaled.service"
-        "container@${container}.service"
-      ];
-      wants = [ "container@${container}.service" ];
-      inherit description;
-    };
 in
 {
   imports = [
@@ -322,10 +301,11 @@ in
 
   services.garuda-nspawn = {
     dockerCache = "/data_2/dockercache/";
+    logDir = "/data_2/container-logs/";
 
     containers = garuda-lib.mkContainers {
       dir = ./stormwing;
-      ips = mon.stormwingContainers;
+      ips = mon.remoteHosts.stormwing.containers;
       containers = {
         chaotic-v4 = {
           mounts = [
@@ -539,41 +519,15 @@ in
 
   systemd.services = garuda-lib.mkTunnels (
     [
-      (mkTailnetProxy {
+      (garuda-lib.mkTailnetProxy {
+        host = "stormwing";
         name = "nginx-tailnet-proxy";
         container = "web-front";
         port = mon.ports.nginxExporter;
         description = "Expose web-front nginx exporter to Tailnet only";
       })
-      {
-        name = "loki-relay";
-        bind = mon.bridge.address;
-        listen = mon.stormwingLokiRelay.listenPort;
-        target = mon.stormwingLokiRelay.target;
-        after = [ "tailscaled.service" ];
-        description = "Relay stormwing container logs to Loki on aerialis";
-      }
     ]
-    ++ map (
-      p:
-      mkTailnetProxy {
-        name = "node-exporter-${p.name}-tailnet-proxy";
-        container = p.name;
-        inherit (p) port;
-        targetPort = mon.ports.nodeExporter;
-        description = "Expose ${p.name} node exporter to Tailnet only";
-      }
-    ) mon.stormwingNodeProxies
-    ++ map (
-      p:
-      mkTailnetProxy {
-        name = "service-${p.name}-tailnet-proxy";
-        inherit (p) container;
-        inherit (p) port;
-        inherit (p) targetPort;
-        description = "Expose ${p.container} ${toString p.targetPort} to Tailnet only";
-      }
-    ) mon.stormwingServiceProxies
+    ++ garuda-lib.mkRemoteHostTunnels "stormwing"
   );
 
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
@@ -586,116 +540,115 @@ in
 }
 </code></pre>
 <h2 id="shared-host-configuration"><a class="header" href="#shared-host-configuration">Shared host configuration</a></h2>
-<p>The disk layout, SSH configuration, container bridge (<code>br0</code>) and impermanence are shared with aerialis and live in
-<code>nixos/modules/special/newgen.nix</code>. Hardware-specific settings (kernel, microcode, SMT, smartd) come from
+<p>The SSH configuration, container bridge (<code>br0</code>) and impermanence are shared with aerialis and live in
+<code>nixos/modules/special/newgen.nix</code>, the disk mounts in <code>nixos/modules/special/newgen-disks.nix</code>. Hardware-specific settings (kernel, microcode, SMT, smartd) come from
 <code>nixos/modules/special/hetzner-ex44.nix</code>.</p>
-<pre><code class="language-nix">_: {
-  # We want to have same UID's in all containers to allow sharing home directories
-  garuda-lib.unifiedUID = true;
-
-  fileSystems."/" = {
-    device = "none";
-    fsType = "tmpfs";
-    options = [
-      "defaults"
-      "size=50%"
-      "mode=755"
-    ];
+<pre><code class="language-nix">{ config, lib, ... }:
+let
+  inherit (config.garuda.newgen) dataDir;
+  persistentDir = "${dataDir}/persistent";
+in
+{
+  options.garuda.newgen.dataDir = lib.mkOption {
+    type = lib.types.str;
+    default = "/data_1";
+    description = "Filesystem that holds /nix and the persistent state.";
   };
 
-  fileSystems."/data_1" = {
-    device = "/dev/disk/by-label/NIXROOT";
-    fsType = "ext4";
-    neededForBoot = true;
-    options = [
-      "defaults"
-      "noatime"
-      "nodiratime"
-      "errors=remount-ro"
-    ];
-    depends = [ "/" ];
-  };
+  config = {
+    # We want to have same UID's in all containers to allow sharing home directories
+    garuda-lib.unifiedUID = true;
 
-  fileSystems."/data_2" = {
-    device = "/dev/disk/by-label/NIXDATA";
-    fsType = "btrfs";
-    options = [
-      "defaults"
-      "noatime"
-      "nodiratime"
-      "compress=zstd:1"
-    ];
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-label/NIXBOOT";
-    fsType = "vfat";
-  };
-
-  fileSystems."/nix" = {
-    device = "/data_1/nix";
-    fsType = "none";
-    options = [ "bind" ];
-    depends = [
-      "/data_1"
-    ];
-  };
-
-  services.openssh = {
-    ports = [ 666 ];
-    hostKeys = [
-      {
-        type = "ed25519";
-        path = "/data_1/persistent/etc/ssh/ssh_host_ed25519_key";
-      }
-      {
-        type = "rsa";
-        bits = 4096;
-        path = "/data_1/persistent/etc/ssh/ssh_host_rsa_key";
-      }
-    ];
-  };
-
-  services.garuda-nspawn = {
-    bridgeInterface = "br0";
-    hostInterface = "eth0";
-    hostIp = "10.0.5.1";
-    defaults = {
-      maxMemorySoft = 48318382080; # 45 GiB
-      maxMemoryHard = 53687091200; # 50 GiB
-      maxCpu = 18;
+    fileSystems."/" = {
+      device = "none";
+      fsType = "tmpfs";
+      options = [
+        "defaults"
+        "size=50%"
+        "mode=755"
+      ];
     };
-  };
 
-  networking.firewall.trustedInterfaces = [ "br0" ];
+    # The disks behind dataDir, /nix and /boot come from newgen-disks.nix or a disko config
+    fileSystems.${dataDir} = {
+      neededForBoot = true;
+      depends = [ "/" ];
+    };
 
-  garuda-lib.sshkeys = {
-    ed25519 = "/data_1/persistent/etc/ssh/ssh_host_ed25519_key";
-    rsa = "/data_1/persistent/etc/ssh/ssh_host_rsa_key";
-  };
+    services.openssh = {
+      ports = [ 666 ];
+      hostKeys = [
+        {
+          type = "ed25519";
+          path = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
+        }
+        {
+          type = "rsa";
+          bits = 4096;
+          path = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
+        }
+      ];
+    };
 
-  environment.persistence."/data_1/persistent" = {
-    enable = true;
-    hideMounts = true;
-    directories = [
-      "/home"
-      "/var/cache/netdata"
-      "/var/cache/tailscale"
-      "/var/lib/borgmatic"
-      "/var/lib/netdata"
-      "/var/lib/nixos"
-      "/var/lib/tailscale"
-      "/var/lib/vnstat"
-      "/var/log"
+    services.garuda-nspawn = {
+      bridgeInterface = "br0";
+      hostInterface = "eth0";
+      hostIp = "10.0.5.1";
+      defaults = {
+        maxMemorySoft = 48318382080; # 45 GiB
+        maxMemoryHard = 53687091200; # 50 GiB
+        maxCpu = 18;
+      };
+    };
+
+    # Hetzner vSwitch, its MTU is fixed at 1400
+    networking.vlans.vswitch = {
+      id = config.garuda-lib.vswitch.vlan;
+      interface = "eth0";
+    };
+    networking.interfaces.vswitch = {
+      mtu = 1400;
+      ipv4.addresses = [
+        {
+          address = config.garuda-lib.vswitch.ips.${config.networking.hostName};
+          prefixLength = 24;
+        }
+      ];
+    };
+
+    networking.firewall.trustedInterfaces = [
+      "br0"
+      "vswitch"
     ];
-    files = [
-      "/etc/machine-id"
-    ];
-  };
 
-  security.sudo.extraConfig = ''
-    Defaults lecture = never
-  '';
+    garuda-lib.sshkeys = {
+      ed25519 = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
+      rsa = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
+    };
+
+    environment.persistence.${persistentDir} = {
+      enable = true;
+      hideMounts = true;
+      directories = [
+        "/home"
+        "/var/cache/netdata"
+        "/var/cache/tailscale"
+        "/var/lib/borgmatic"
+        "/var/lib/netdata"
+        "/var/lib/nixos"
+        "/var/lib/tailscale"
+        "/var/lib/vnstat"
+        "/var/log"
+      ];
+      files = [
+        "/etc/machine-id"
+      ];
+    };
+
+    security.sudo.extraConfig = ''
+      Defaults lecture = never
+    '';
+  };
 }
 </code></pre>
 <h2 id="containersservices"><a class="header" href="#containersservices">Containers/services</a></h2>

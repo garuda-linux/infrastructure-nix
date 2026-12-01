@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-8bfc5685.js";
+            window.path_to_searchindex_js = "../searchindex-47d429b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-fe6e4381.js"></script>
+        <script src="../toc-df9ee502.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,16 +214,19 @@ serves OpenMetrics on port 9900. Endpoints like this are declared with
 <p>Prometheus retention is bounded by <code>garuda.monitoring.prometheus.retentionTime</code> and <code>retentionSize</code>.
 Loki is bounded by <code>garuda.monitoring.loki.retentionPeriod</code>.</p>
 <h2 id="how-the-pieces-reach-each-other"><a class="header" href="#how-the-pieces-reach-each-other">How the pieces reach each other</a></h2>
-<p>Both hosts run their own <code>10.0.5.0/24</code> container bridge, so the monitoring container cannot reach stormwing’s
-containers at all. Stormwing therefore publishes them on its own Tailnet IP:</p>
+<p>Every host runs its own <code>10.0.5.0/24</code> container bridge, so the monitoring container cannot reach the containers of
+stormwing and hope at all. These remote hosts are listed in <code>garuda-lib.monitoring.remoteHosts</code> and publish their
+containers on their own Tailnet IP (<code>garuda-lib.mkRemoteHostTunnels</code>):</p>
 <ul>
-<li>each stormwing container’s node_exporter is proxied on <code>31000 + last octet of the container IP</code>
-(<code>garuda-lib.monitoring.stormwingNodeProxies</code>)</li>
-<li>the GitLab runner and web-front cloudflared metrics are proxied on 39252 and 32041 respectively
-(<code>stormwingServiceProxies</code>)</li>
-<li>stormwing container logs are shipped to the bridge address and relayed by the <code>loki-relay</code> unit to
-<code>aerialis:3030</code>, where <code>loki-tailnet-proxy</code> forwards them into the monitoring container</li>
+<li>each container’s node_exporter is proxied on <code>31000 + last octet of the container IP</code> (<code>nodeProxies</code>), scraped
+by the <code>node-&lt;host&gt;-containers</code> job</li>
+<li>the GitLab runner metrics are proxied on 39252, stormwing’s web-front cloudflared metrics on 32041
+(<code>serviceProxies</code>)</li>
+<li>container logs are shipped to the bridge address and relayed by the <code>loki-relay</code> unit to <code>aerialis:3030</code>, where
+<code>loki-tailnet-proxy</code> forwards them into the monitoring container</li>
 </ul>
+<p>Container names that exist on more than one host get the host appended to their <code>instance</code> label, for example
+<code>web-front-aerialis</code> and <code>gitlab-runner-hope</code>.</p>
 <p>The Chaotic-AUR mirrors are scraped over the Tailnet using MagicDNS short names, which is why the monitoring
 container runs its own tailscaled instead of going through a proxy on the host.</p>
 <h2 id="grafana"><a class="header" href="#grafana">Grafana</a></h2>

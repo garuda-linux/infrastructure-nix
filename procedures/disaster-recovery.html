@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-8bfc5685.js";
+            window.path_to_searchindex_js = "../searchindex-47d429b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-fe6e4381.js"></script>
+        <script src="../toc-df9ee502.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -193,7 +193,7 @@ after the restore.</li>
 tracked as an open task.</li>
 </ul>
 <h2 id="what-is-backed-up"><a class="header" href="#what-is-backed-up">What is backed up</a></h2>
-<p>Both hosts back up to the Hetzner storage box <code>u342919.your-storagebox.de</code> (port 23), each into its own repository.
+<p>All hosts back up to the Hetzner storage box <code>u342919.your-storagebox.de</code> (port 23), each into its own repository.
 Configuration: <code>garuda.backup.borgmatic</code> in <code>nixos/hosts/&lt;host&gt;.nix</code>, module <code>nixos/services/backup.nix</code>.</p>
 <div class="table-wrapper">
 <table>
@@ -203,6 +203,7 @@ Configuration: <code>garuda.backup.borgmatic</code> in <code>nixos/hosts/&lt;hos
 <tbody>
 <tr><td>aerialis</td><td><code>./aerialis</code></td><td><code>/data_1/containers</code> (without <code>postgres/data</code>), <code>/data_1/persistent</code>, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, <code>pg_dumpall</code> of the postgres container</td></tr>
 <tr><td>stormwing</td><td><code>./stormwing</code></td><td><code>/data_1/persistent</code>, chaotic-v4 state, web-front certificates, runner configs</td></tr>
+<tr><td>hope</td><td><code>./hope</code></td><td><code>/data_1/persistent</code>, runner configs</td></tr>
 </tbody>
 </table>
 </div>

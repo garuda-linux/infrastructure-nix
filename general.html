@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-8bfc5685.js";
+            window.path_to_searchindex_js = "searchindex-47d429b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-fe6e4381.js"></script>
+        <script src="toc-df9ee502.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -290,8 +290,8 @@ pre-commit run --all-files # only runs the pre-commit tools on all files
 <p>Our monitoring stack is self-hosted and defined in <code>nixos/services/monitoring</code>, replacing the previous Netdata setup.
 It consists of Prometheus for metrics, Loki for logs, Grafana for dashboards and Alertmanager for alerting, plus
 Fluent Bit and node_exporter agents that hosts and containers opt into via <code>garuda.monitoring</code>.</p>
-<p>Because both hosts run their own <code>10.0.5.0/24</code> container bridge, the monitoring container cannot reach stormwing’s
-containers directly - stormwing proxies their exporters and relays their logs over the Tailnet instead. See
+<p>Because every host runs its own <code>10.0.5.0/24</code> container bridge, the monitoring container cannot reach the containers
+of stormwing and hope directly - these hosts proxy their exporters and relay their logs over the Tailnet instead. See
 <a href="./services/monitoring.html">Monitoring</a> for details.</p>
 <h2 id="where-configuration-lives"><a class="header" href="#where-configuration-lives">Where configuration lives</a></h2>
 <ul>
