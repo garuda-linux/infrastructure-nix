@@ -45,7 +45,7 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     users = {
-      alexjp = lib.mkIf garuda-lib.chaoticUsers (import ../../home-manager/alexjp.nix);
+      alexjp = import ../../home-manager/alexjp.nix;
       nico = import ../../home-manager/nico.nix;
     };
   };
