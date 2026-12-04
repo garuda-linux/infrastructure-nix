@@ -34,6 +34,12 @@
         kvm.enable = true;
         # The ISO jobs of image-builder write to /data/iso/image-builder on the host
         dockerExtraVolumes = [ "/srv/iso/image-builder:/publish/iso" ];
+        # image-builder hands its outputs from the build to the publish jobs through /cache
+        dockerCacheVolume = "/srv/gitlab-runner/cache:/cache";
+      };
+
+      hope-chaotic = {
+        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-chaotic".path;
       };
     };
     volumeCleanup.enable = true;
@@ -42,6 +48,7 @@
   sops.secrets = garuda-lib.mkSecrets [
     "gitlab-runner/runners/hope-nix-caching"
     "gitlab-runner/runners/hope-nix-privileged"
+    "gitlab-runner/runners/hope-chaotic"
   ];
 
   system.stateVersion = "26.11";

@@ -1,8 +1,7 @@
 # hope
 
-hope is a Hetzner EX44 that runs the CI runners. It takes over the GitHub runner and the NixOS GitLab runners of
-[stormwing](stormwing.md). All services and containers of hope are defined in `nixos/hosts/hope.nix` and its
-submodules.
+hope is a Hetzner EX44 that runs the GitHub runner and the NixOS GitLab runners. All services and containers of
+hope are defined in `nixos/hosts/hope.nix` and its submodules.
 
 ## Network
 

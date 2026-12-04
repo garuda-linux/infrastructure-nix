@@ -165,19 +165,11 @@ let
         containers = {
           chaotic-v4 = "10.0.5.10";
           iso-runner = "10.0.5.20";
-          github-runner = "10.0.5.30";
           web-front = "10.0.5.40";
           firedragon-runner = "10.0.5.50";
           arch-mirror = "10.0.5.60";
-          gitlab-runner = "10.0.5.70";
         };
         serviceProxies = [
-          {
-            name = "gitlab-runner-metrics";
-            container = "gitlab-runner";
-            port = 39252;
-            targetPort = ports.gitlabRunnerMetrics;
-          }
           {
             name = "web-front-cloudflared";
             container = "web-front";
@@ -195,10 +187,6 @@ let
             port = 31020;
           }
           {
-            name = "github-runner";
-            port = 31030;
-          }
-          {
             name = "web-front";
             port = 31040;
           }
@@ -209,10 +197,6 @@ let
           {
             name = "arch-mirror";
             port = 31060;
-          }
-          {
-            name = "gitlab-runner";
-            port = 31070;
           }
         ];
       };

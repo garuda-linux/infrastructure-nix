@@ -41,13 +41,13 @@ containers on their own Tailnet IP (`garuda-lib.mkRemoteHostTunnels`):
 
 - each container's node_exporter is proxied on `31000 + last octet of the container IP` (`nodeProxies`), scraped
   by the `node-<host>-containers` job
-- the GitLab runner metrics are proxied on 39252, stormwing's web-front cloudflared metrics on 32041
+- hope's GitLab runner metrics are proxied on 39252, stormwing's web-front cloudflared metrics on 32041
   (`serviceProxies`)
 - container logs are shipped to the bridge address and relayed by the `loki-relay` unit to `aerialis:3030`, where
   `loki-tailnet-proxy` forwards them into the monitoring container
 
 Container names that exist on more than one host get the host appended to their `instance` label, for example
-`web-front-aerialis` and `gitlab-runner-hope`.
+`web-front-aerialis` and `web-front-stormwing`.
 
 The Chaotic-AUR mirrors are scraped over the Tailnet using MagicDNS short names, which is why the monitoring
 container runs its own tailscaled instead of going through a proxy on the host.

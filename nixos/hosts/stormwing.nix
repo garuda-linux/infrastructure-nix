@@ -1,5 +1,4 @@
 {
-  config,
   garuda-lib,
   lib,
   ...
@@ -11,13 +10,6 @@ in
   imports = [
     ../modules
     ./../modules/special/hetzner-ex44.nix
-  ];
-
-  # ISOs of the image-builder CI, served by chaotic-v4 under /iso/image-builder
-  # Staging dirs left by cancelled pipelines
-  systemd.tmpfiles.rules = [
-    "d /data_1/iso/iso/image-builder 0755 root root"
-    "e /data_1/iso/iso/image-builder/*/staging - - - 2d"
   ];
 
   garuda =
@@ -60,9 +52,6 @@ in
           "/data_1/containers/web-front/acme"
           "/data_2/containers/chaotic-v4/syncthing"
           "/data_2/containers/firedragon-runner"
-          "/data_2/containers/github-runner/gitlab-runner"
-          "/data_2/containers/github-runner/ssh"
-          "/data_2/containers/gitlab-runner/gitlab-runner"
         ];
         excludePatterns = [
           # Syncthing 2.x index database, rebuilt by rescanning, only the config is needed
@@ -193,45 +182,6 @@ in
           ];
         };
 
-        github-runner = {
-          mounts = [
-            {
-              name = "token";
-              hostPath = config.sops.secrets."compose/github-runner".path;
-              mountPoint = "/var/.github-runner.env";
-              readOnly = true;
-            }
-            {
-              name = "gitlab-config";
-              hostPath = "/data_2/containers/github-runner/gitlab-runner";
-              mountPoint = "/etc/gitlab-runner";
-            }
-            {
-              name = "ssh-keys";
-              hostPath = "/data_2/containers/github-runner/ssh";
-              mountPoint = "/etc/ssh";
-            }
-            {
-              name = "github-cache";
-              hostPath = "/data_2/cache/github-runner";
-              mountPoint = "/var/cache/github-runner";
-            }
-          ];
-          forwardPorts = [
-            {
-              containerPort = 22;
-              hostPort = 230;
-            }
-          ];
-          nspawn = {
-            ephemeral = lib.mkForce true;
-          };
-          defaults = false;
-          needsDocker = true;
-          cpuWeight = 20;
-          ioWeight = 20;
-        };
-
         firedragon-runner = {
           mounts = [
             {
@@ -253,40 +203,6 @@ in
           needsDocker = true;
           cpuWeight = 10;
           ioWeight = 10;
-        };
-
-        gitlab-runner = {
-          mounts = [
-            {
-              name = "nix-cache";
-              hostPath = "/data_2/containers/gitlab-runner/nix";
-              mountPoint = "/nix";
-            }
-            {
-              name = "gitlab-runner";
-              hostPath = "/data_2/containers/gitlab-runner/gitlab-runner";
-              mountPoint = "/var/lib/private/gitlab-runner";
-            }
-            {
-              name = "iso-image-builder";
-              hostPath = "/data_1/iso/iso/image-builder";
-              mountPoint = "/srv/iso/image-builder";
-            }
-          ];
-          forwardPorts = [
-            {
-              containerPort = 22;
-              hostPort = 260;
-            }
-          ];
-          needsDocker = true;
-          needsKvm = true;
-          # The Lima and VM disk step of image-builder mounts loop partitions
-          needsLoopPartitions = true;
-          # Docker userns-remap (unprivileged `nix` runner) needs an unmasked /proc
-          writableApiVfs = true;
-          cpuWeight = 20;
-          ioWeight = 20;
         };
 
         iso-runner = {
@@ -350,8 +266,5 @@ in
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
     mon.ports.nginxExporter
     32041
-    39252
   ];
-
-  sops.secrets."compose/github-runner" = { };
 }

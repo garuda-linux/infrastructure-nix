@@ -23,8 +23,6 @@ The SSH configuration, container bridge (`br0`) and impermanence are shared with
 - [arch-mirror](arch-mirror.md): Mirrors the Arch Linux repositories and pushes them to Cloudflare R2.
 - [chaotic-v4](chaotic-v4.md): Main Chaotic-AUR builder and repository sync container.
 - [firedragon-runner](firedragon-runner.md): CI runner for building and testing the Firedragon browser.
-- [github-runner](github-runner.md): GitHub Actions runner for CI/CD tasks related to Garuda Linux projects.
-- [gitlab-runner](gitlab-runner.md): GitLab CI runners for building our packages.
 - [iso-runner](iso-runner.md): Dedicated builder for Garuda Linux ISO images.
 - [web-front](web-front.md): Reverse proxy and web frontend for services running on stormwing.
 

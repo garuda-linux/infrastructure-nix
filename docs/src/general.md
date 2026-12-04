@@ -12,7 +12,6 @@ A general overview of the folder structure can be found below:
 │   ├── docker-proxied
 │   ├── firedragon-runner
 │   ├── github-runner
-│   ├── gitlab-runner
 │   └── mastodon
 ├── docs
 │   ├── src

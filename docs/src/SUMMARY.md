@@ -35,8 +35,6 @@
   - [arch-mirror](hosts/stormwing/arch-mirror.md)
   - [chaotic-v4](hosts/stormwing/chaotic-v4.md)
   - [firedragon-runner](hosts/stormwing/firedragon-runner.md)
-  - [github-runner](hosts/stormwing/github-runner.md)
-  - [gitlab-runner](hosts/stormwing/gitlab-runner.md)
   - [iso-runner](hosts/stormwing/iso-runner.md)
   - [web-front](hosts/stormwing/web-front.md)
 - [hope](./hosts/hope.md)
