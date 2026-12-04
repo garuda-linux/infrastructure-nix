@@ -37,15 +37,11 @@ in
             targetFileName = "database.ini";
             file = config.sops.templates."openqa-database.ini".path;
           }
-          {
-            targetFileName = "client.conf";
-            file = config.sops.templates."openqa-client.conf".path;
-          }
         ];
       };
     };
 
-  # Written by different unprivileged users in webui and worker
+  # Written by unprivileged users of the webui container
   systemd.tmpfiles.rules = map (dir: "d /var/lib/openqa-data/${dir} 0777 root root") [
     "factory"
     "factory/iso"
@@ -54,14 +50,11 @@ in
     "factory/repo"
     "factory/tmp"
     "images"
-    "pool"
     "testresults"
     "tests"
   ];
 
   sops.secrets = {
-    "openqa/api_key" = { };
-    "openqa/api_secret" = { };
     "openqa/db_password" = { };
     "openqa/oauth2_key" = { };
     "openqa/oauth2_secret" = { };
@@ -115,13 +108,6 @@ in
       dsn = DBI:Pg:dbname=openqa;host=${aerialisContainers.postgres}
       user = openqa
       password = ${ph."openqa/db_password"}
-    '';
-
-    # Section = HOST in workers.ini
-    "openqa-client.conf" = mkConfig ''
-      [webui]
-      key = ${ph."openqa/api_key"}
-      secret = ${ph."openqa/api_secret"}
     '';
   };
 

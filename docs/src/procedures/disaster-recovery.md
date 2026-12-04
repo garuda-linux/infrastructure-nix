@@ -22,8 +22,8 @@ Configuration: `garuda.backup.borgmatic` in `nixos/hosts/<host>.nix`, module `ni
 | Host      | Repository    | Contents                                                                                                                                                                                                   |
 | --------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | aerialis  | `./aerialis`  | `/data_1/containers` (without `postgres/data`), `/data_1/persistent`, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, `pg_dumpall` of the postgres container |
-| stormwing | `./stormwing` | `/data_1/persistent`, chaotic-v4 state, web-front certificates, runner configs                                                                                                                             |
-| hope      | `./hope`      | `/data_1/persistent`, runner configs                                                                                                                                                                       |
+| stormwing | `./stormwing` | `/data_1/persistent`, chaotic-v4 state, web-front certificates, firedragon-runner state                                                                                                                    |
+| hope      | `./hope`      | `/data/persistent`, runner configs                                                                                                                                                                         |
 
 `/data_1/persistent` holds the SSH host keys (sops-nix decrypts with them), the Tailscale node state, `machine-id`,
 `vnstat`, the NixOS UID/GID map and the borgmatic check state. Left out are `/home` and the `chaotic-v4` dir.

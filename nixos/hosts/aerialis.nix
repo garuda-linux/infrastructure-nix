@@ -307,7 +307,6 @@ in
             }
           ];
           needsDocker = true;
-          needsKvm = true;
           maxCpu = 8;
           maxMemorySoft = 18 * 1024 * 1024 * 1024;
           maxMemoryHard = 20 * 1024 * 1024 * 1024;

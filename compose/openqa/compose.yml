@@ -21,20 +21,3 @@ services:
       retries: 5
       start_period: 60s
     restart: always
-
-  worker:
-    image: registry.gitlab.com/garuda-linux/tools/image-builder/openqa-worker:latest
-    container_name: openqa-worker
-    devices: [/dev/kvm]
-    environment:
-      OPENQA_WORKER_INSTANCE: '1'
-    volumes:
-      - ./workers.ini:/data/conf/workers.ini:ro
-      - ./client.conf:/data/conf/client.conf:ro
-      - /var/lib/openqa-data/factory:/data/factory
-      - /var/lib/openqa-data/tests:/data/tests:ro
-      - /var/lib/openqa-data/pool:/var/lib/openqa/pool
-    depends_on:
-      webui:
-        condition: service_healthy
-    restart: always
