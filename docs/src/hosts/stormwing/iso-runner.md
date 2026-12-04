@@ -5,8 +5,7 @@ This container is a dedicated builder for Garuda Linux ISO images, providing a r
 ## General
 
 This container is used to build our ISO via a Docker container.
-It has been used to provide a GitHub runner as well,
-though this one got moved to its [own container](github-runner.md) recently.
+The GitHub runner it used to provide runs on [hope](../hope/github-runner.md) now.
 
 ## Nix expression
 

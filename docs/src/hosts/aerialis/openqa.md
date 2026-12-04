@@ -2,7 +2,7 @@
 
 ## General
 
-[openQA](https://open.qa) at [openqa.garudalinux.org](https://openqa.garudalinux.org) tests the ISOs of [image-builder](https://gitlab.com/garuda-linux/tools/image-builder). 
+[openQA](https://open.qa) at [openqa.garudalinux.org](https://openqa.garudalinux.org) tests the ISOs of [image-builder](https://gitlab.com/garuda-linux/tools/image-builder).
 The `openqa:<edition>` job of its ISO pipeline is the gate before `publish:<edition>`, see `docs/ci.md` of image-builder.
 
 ### Container explanations

@@ -47,7 +47,10 @@ in
   environment.systemPackages = [ wrapperScript ];
   security.sudo.extraRules = [
     {
-      users = [ "xiota" "technetium" ];
+      users = [
+        "xiota"
+        "technetium"
+      ];
       commands = [
         {
           command = "${wrapperScript}/bin/chaotic-restart";
@@ -338,18 +341,19 @@ in
     };
   };
 
-  sops.secrets = garuda-lib.mkSecrets [
-    "cloudflare/r2_rclone"
-    "compose/chaotic-v4"
-    "keypairs/syncthing/cert"
-    "keypairs/syncthing/private"
-    "syncthing/folder_chaotic_aur"
-    "syncthing/gui_password"
-    "syncthing/gui_user"
-  ]
-  // {
-    "cloudflare/api_keys".sopsFile = ../../../secrets/common.yaml;
-  };
+  sops.secrets =
+    garuda-lib.mkSecrets [
+      "cloudflare/r2_rclone"
+      "compose/chaotic-v4"
+      "keypairs/syncthing/cert"
+      "keypairs/syncthing/private"
+      "syncthing/folder_chaotic_aur"
+      "syncthing/gui_password"
+      "syncthing/gui_user"
+    ]
+    // {
+      "cloudflare/api_keys".sopsFile = ../../../secrets/common.yaml;
+    };
 
   system.stateVersion = "25.05";
 }

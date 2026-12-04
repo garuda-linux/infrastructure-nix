@@ -12,11 +12,13 @@ A general overview of the folder structure can be found below:
 │   ├── docker-proxied
 │   ├── firedragon-runner
 │   ├── github-runner
-│   └── mastodon
+│   ├── mastodon
+│   └── openqa
 ├── docs
 │   ├── src
 │   │   ├── hosts
 │   │   │   ├── aerialis
+│   │   │   ├── hope
 │   │   │   └── stormwing
 │   │   ├── repositories
 │   │   ├── services
@@ -26,6 +28,7 @@ A general overview of the folder structure can be found below:
 ├── nixos
 │   ├── hosts
 │   │   ├── aerialis
+│   │   ├── hope
 │   │   └── stormwing
 │   ├── modules
 │   │   ├── special

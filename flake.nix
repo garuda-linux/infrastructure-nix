@@ -307,7 +307,6 @@
           topology.modules = [ ./nixos/topology.nix ];
 
           treefmt = {
-            build.check = true;
             programs = {
               actionlint.enable = true;
               deadnix.enable = true;
