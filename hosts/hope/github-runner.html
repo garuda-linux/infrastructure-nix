@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-48028e32.js";
+            window.path_to_searchindex_js = "../../searchindex-57ab33c2.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-61b4c9ba.js"></script>
@@ -237,7 +237,21 @@ gets a fresh runner (<code>EPHEMERAL: true</code>).</p>
 }
 </code></pre>
 <h3 id="docker-containers"><a class="header" href="#docker-containers">Docker containers</a></h3>
-<pre><code class="language-yaml">{{#include ../../../../compose/github-runner/compose.yml}}
+<pre><code class="language-yaml">services:
+  github-runner:
+    image: myoung34/github-runner:latest
+    container_name: github-runner
+    privileged: true
+    environment:
+      ACCESS_TOKEN: ${ACCESS_TOKEN:-?err}
+      EPHEMERAL: true
+      LABELS: nyxbuilder
+      ORG_NAME: chaotic-cx
+      RUNNER_NAME: ${RUNNER_NAME:-hope}
+      RUNNER_SCOPE: org
+      RUNNER_WORKDIR: /var/cache/github-runner/work
+    volumes: ['/var/cache/github-runner/work:/var/cache/github-runner/work']
+    restart: 'no'
 </code></pre>
 
                     </main>
