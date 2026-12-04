@@ -152,6 +152,11 @@ in
               default = [ ];
               description = "Extra volumes for the job containers of a nix-privileged runner.";
             };
+            dockerCacheVolume = lib.mkOption {
+              type = lib.types.str;
+              default = "/cache";
+              description = "The /cache volume of a nix-privileged runner. The default anonymous volume differs per concurrent slot, a bind mount (`<dir>:/cache`) is the same for every job.";
+            };
             nix-caching = {
               enable = lib.mkEnableOption "Nix caching for Docker executor";
             };
@@ -268,7 +273,7 @@ in
                 nixVolumes
                 ++ [
                   "/certs/client"
-                  "/cache"
+                  r.dockerCacheVolume
                 ]
                 ++ lib.optionals r.kvm.enable [ "/dev/kvm:/dev/kvm" ]
                 ++ r.dockerExtraVolumes;

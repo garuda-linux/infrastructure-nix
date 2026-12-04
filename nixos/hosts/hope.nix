@@ -145,6 +145,11 @@ in
               hostPath = isoDir;
               mountPoint = "/srv/iso/image-builder";
             }
+            {
+              name = "runner-cache";
+              hostPath = "/data/containers/gitlab-runner/cache";
+              mountPoint = "/srv/gitlab-runner/cache";
+            }
           ];
           forwardPorts = [
             {
