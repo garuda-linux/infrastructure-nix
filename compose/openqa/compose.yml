@@ -8,6 +8,7 @@ services:
       - ./database.ini:/data/conf/database.ini:ro
       # Patched upstream start script, caps webui prefork workers at 8
       - ./run_openqa.sh:/root/run_openqa.sh:ro
+      - ./symlinks.conf:/etc/apache2/conf.d/zz-openqa-symlinks.conf:ro
       - /var/lib/openqa-data/factory:/data/factory
       - /var/lib/openqa-data/images:/data/images
       - /var/lib/openqa-data/testresults:/data/testresults

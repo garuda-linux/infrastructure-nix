@@ -399,6 +399,9 @@ in
         enableIPv6 = false;
         externalInterface = cfg.hostInterface;
         internalInterfaces = [ cfg.bridgeInterface ];
+        extraCommands = lib.optionalString config.services.tailscale.enable ''
+          iptables -w -t nat -A nixos-nat-post -s ${cfg.hostIp}/${toString cfg.networkPrefix} -o ${config.services.tailscale.interfaceName} -j MASQUERADE
+        '';
       };
     };
 

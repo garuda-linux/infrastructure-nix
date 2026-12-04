@@ -49,6 +49,12 @@
 			"src":    ["tag:mirror"],
 			"dst":    ["tag:monitoring:3030"],
 		},
+		// The openQA web UI on aerialis reaches the command server of the CI workers (live view)
+		{
+			"action": "accept",
+			"src":    ["100.100.1.20"],
+			"dst":    ["tag:openqa-ci:20013"],
+		},
 	],
 	// Current infra maintainers
 	"groups": {
@@ -61,5 +67,6 @@
 		"tag:chaotic-node": ["group:admins"],
 		"tag:monitoring":   ["group:admins"],
 		"tag:mirror":       ["group:admins"],
+		"tag:openqa-ci":    ["group:admins"],
 	},
 }
