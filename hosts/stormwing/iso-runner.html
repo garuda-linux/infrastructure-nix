@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-baf81ad0.js";
+            window.path_to_searchindex_js = "../../searchindex-48028e32.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-61b4c9ba.js"></script>
@@ -182,8 +182,7 @@
 <p>This container is a dedicated builder for Garuda Linux ISO images, providing a reproducible build environment.</p>
 <h2 id="general"><a class="header" href="#general">General</a></h2>
 <p>This container is used to build our ISO via a Docker container.
-It has been used to provide a GitHub runner as well,
-though this one got moved to its <a href="github-runner.html">own container</a> recently.</p>
+The GitHub runner it used to provide runs on <a href="../hope/github-runner.html">hope</a> now.</p>
 <h2 id="nix-expression"><a class="header" href="#nix-expression">Nix expression</a></h2>
 <pre><code class="language-nix">{
   garuda-lib,

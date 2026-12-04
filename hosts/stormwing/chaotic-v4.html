@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-baf81ad0.js";
+            window.path_to_searchindex_js = "../../searchindex-48028e32.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-61b4c9ba.js"></script>
@@ -236,7 +236,10 @@ in
   environment.systemPackages = [ wrapperScript ];
   security.sudo.extraRules = [
     {
-      users = [ "xiota" "technetium" ];
+      users = [
+        "xiota"
+        "technetium"
+      ];
       commands = [
         {
           command = "${wrapperScript}/bin/chaotic-restart";
@@ -527,18 +530,19 @@ in
     };
   };
 
-  sops.secrets = garuda-lib.mkSecrets [
-    "cloudflare/r2_rclone"
-    "compose/chaotic-v4"
-    "keypairs/syncthing/cert"
-    "keypairs/syncthing/private"
-    "syncthing/folder_chaotic_aur"
-    "syncthing/gui_password"
-    "syncthing/gui_user"
-  ]
-  // {
-    "cloudflare/api_keys".sopsFile = ../../../secrets/common.yaml;
-  };
+  sops.secrets =
+    garuda-lib.mkSecrets [
+      "cloudflare/r2_rclone"
+      "compose/chaotic-v4"
+      "keypairs/syncthing/cert"
+      "keypairs/syncthing/private"
+      "syncthing/folder_chaotic_aur"
+      "syncthing/gui_password"
+      "syncthing/gui_user"
+    ]
+    // {
+      "cloudflare/api_keys".sopsFile = ../../../secrets/common.yaml;
+    };
 
   system.stateVersion = "25.05";
 }

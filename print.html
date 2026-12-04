@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-baf81ad0.js";
+            window.path_to_searchindex_js = "searchindex-48028e32.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-61b4c9ba.js"></script>
@@ -236,11 +236,13 @@ The tools <code>colmena</code>, <code>dnscontrol</code>, <code>git</code>, <code
 │   ├── docker-proxied
 │   ├── firedragon-runner
 │   ├── github-runner
-│   └── mastodon
+│   ├── mastodon
+│   └── openqa
 ├── docs
 │   ├── src
 │   │   ├── hosts
 │   │   │   ├── aerialis
+│   │   │   ├── hope
 │   │   │   └── stormwing
 │   │   ├── repositories
 │   │   ├── services
@@ -250,6 +252,7 @@ The tools <code>colmena</code>, <code>dnscontrol</code>, <code>git</code>, <code
 ├── nixos
 │   ├── hosts
 │   │   ├── aerialis
+│   │   ├── hope
 │   │   └── stormwing
 │   ├── modules
 │   │   ├── special
@@ -3768,7 +3771,10 @@ in
   environment.systemPackages = [ wrapperScript ];
   security.sudo.extraRules = [
     {
-      users = [ "xiota" "technetium" ];
+      users = [
+        "xiota"
+        "technetium"
+      ];
       commands = [
         {
           command = "${wrapperScript}/bin/chaotic-restart";
@@ -4059,18 +4065,19 @@ in
     };
   };
 
-  sops.secrets = garuda-lib.mkSecrets [
-    "cloudflare/r2_rclone"
-    "compose/chaotic-v4"
-    "keypairs/syncthing/cert"
-    "keypairs/syncthing/private"
-    "syncthing/folder_chaotic_aur"
-    "syncthing/gui_password"
-    "syncthing/gui_user"
-  ]
-  // {
-    "cloudflare/api_keys".sopsFile = ../../../secrets/common.yaml;
-  };
+  sops.secrets =
+    garuda-lib.mkSecrets [
+      "cloudflare/r2_rclone"
+      "compose/chaotic-v4"
+      "keypairs/syncthing/cert"
+      "keypairs/syncthing/private"
+      "syncthing/folder_chaotic_aur"
+      "syncthing/gui_password"
+      "syncthing/gui_user"
+    ]
+    // {
+      "cloudflare/api_keys".sopsFile = ../../../secrets/common.yaml;
+    };
 
   system.stateVersion = "25.05";
 }
@@ -4340,8 +4347,7 @@ It is separate from the other GitLab runner to ensure only one build runs at a t
 <p>This container is a dedicated builder for Garuda Linux ISO images, providing a reproducible build environment.</p>
 <h2 id="general-9"><a class="header" href="#general-9">General</a></h2>
 <p>This container is used to build our ISO via a Docker container.
-It has been used to provide a GitHub runner as well,
-though this one got moved to its <a href="hosts/stormwing/github-runner.html">own container</a> recently.</p>
+The GitHub runner it used to provide runs on <a href="#github-runner-hope">hope</a> now.</p>
 <h2 id="nix-expression-14"><a class="header" href="#nix-expression-14">Nix expression</a></h2>
 <pre><code class="language-nix">{
   garuda-lib,
@@ -5668,7 +5674,7 @@ build and version information, which feeds the “Host fleet” panel, and is on
 		{
 			"action": "accept",
 			"src":    ["tag:monitoring"],
-			"dst":    ["tag:infra:3021,9113,9633,9996,31010,31020,31030,31040,31050,31060,31070,32041,39252"],
+			"dst":    ["tag:infra:3021,9113,9633,9996,31010,31020,31040,31050,31060,32041,39252"],
 		},
 		{
 			"action": "accept",
