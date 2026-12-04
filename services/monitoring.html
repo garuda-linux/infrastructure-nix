@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-3733caf9.js";
+            window.path_to_searchindex_js = "../searchindex-baf81ad0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-df9ee502.js"></script>
+        <script src="../toc-61b4c9ba.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -220,13 +220,13 @@ containers on their own Tailnet IP (<code>garuda-lib.mkRemoteHostTunnels</code>)
 <ul>
 <li>each container’s node_exporter is proxied on <code>31000 + last octet of the container IP</code> (<code>nodeProxies</code>), scraped
 by the <code>node-&lt;host&gt;-containers</code> job</li>
-<li>the GitLab runner metrics are proxied on 39252, stormwing’s web-front cloudflared metrics on 32041
+<li>hope’s GitLab runner metrics are proxied on 39252, stormwing’s web-front cloudflared metrics on 32041
 (<code>serviceProxies</code>)</li>
 <li>container logs are shipped to the bridge address and relayed by the <code>loki-relay</code> unit to <code>aerialis:3030</code>, where
 <code>loki-tailnet-proxy</code> forwards them into the monitoring container</li>
 </ul>
 <p>Container names that exist on more than one host get the host appended to their <code>instance</code> label, for example
-<code>web-front-aerialis</code> and <code>gitlab-runner-hope</code>.</p>
+<code>web-front-aerialis</code> and <code>web-front-stormwing</code>.</p>
 <p>The Chaotic-AUR mirrors are scraped over the Tailnet using MagicDNS short names, which is why the monitoring
 container runs its own tailscaled instead of going through a proxy on the host.</p>
 <h2 id="grafana"><a class="header" href="#grafana">Grafana</a></h2>

@@ -36,10 +36,10 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-3733caf9.js";
+            window.path_to_searchindex_js = "../../searchindex-baf81ad0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-df9ee502.js"></script>
+        <script src="../../toc-61b4c9ba.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -179,8 +179,9 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="gitlab-runner-hope"><a class="header" href="#gitlab-runner-hope">gitlab-runner (hope)</a></h1>
-<p>This container runs the NixOS GitLab runners <code>hope-nix-caching</code> and <code>hope-nix-privileged</code>. Both build through the
-nix-daemon of the container, so all jobs share one Nix store and do not download the same paths again.</p>
+<p>This container runs the NixOS GitLab runners <code>hope-nix-caching</code>, <code>hope-nix-privileged</code> and <code>hope-chaotic</code>. The two
+Nix runners build through the nix-daemon of the container, so their jobs share one Nix store and do not download the
+same paths again.</p>
 <h2 id="runners"><a class="header" href="#runners">Runners</a></h2>
 <div class="table-wrapper">
 <table>
@@ -188,12 +189,17 @@ nix-daemon of the container, so all jobs share one Nix store and do not download
 <tr><th>Runner</th><th>Tag</th><th>Mode</th></tr>
 </thead>
 <tbody>
-<tr><td><code>hope-nix-caching</code></td><td><code>nix</code></td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
+<tr><td><code>hope-nix-caching</code></td><td><code>nix</code>, untagged</td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
 <tr><td><code>hope-nix-privileged</code></td><td><code>nix-privileged</code></td><td>Privileged, no user namespace remapping (<code>--docker-userns host</code>), with <code>/dev/kvm</code>. Jobs run as root.</td></tr>
+<tr><td><code>hope-chaotic</code></td><td>none (untagged)</td><td>Unprivileged plain Docker with <code>userns-remap</code>, no Nix store. Runs the CI of <code>chaotic-aur/pkgbuilds</code>.</td></tr>
 </tbody>
 </table>
 </div>
-<p>A job only reaches these runners if its CI configuration sets the tag <code>nix</code> or <code>nix-privileged</code>.</p>
+<p><code>hope-nix-privileged</code> only takes jobs with the tag <code>nix-privileged</code>. <code>hope-nix-caching</code> takes jobs with the tag <code>nix</code>
+and the untagged jobs of the <code>garuda-linux</code> group, which ran on the docker runners of stormwing before. Its pre-build
+script installs Nix, git and cacert into every job container. <code>hope-chaotic</code> takes the untagged jobs of
+<code>chaotic-aur/pkgbuilds</code>. Tags and “Run untagged jobs” are set in GitLab, not in this repository: on for
+<code>hope-nix-caching</code> and <code>hope-chaotic</code>, off for <code>hope-nix-privileged</code>.</p>
 <h2 id="nix-expression"><a class="header" href="#nix-expression">Nix expression</a></h2>
 <pre><code class="language-nix">{
   config,
@@ -231,6 +237,12 @@ nix-daemon of the container, so all jobs share one Nix store and do not download
         kvm.enable = true;
         # The ISO jobs of image-builder write to /data/iso/image-builder on the host
         dockerExtraVolumes = [ "/srv/iso/image-builder:/publish/iso" ];
+        # image-builder hands its outputs from the build to the publish jobs through /cache
+        dockerCacheVolume = "/srv/gitlab-runner/cache:/cache";
+      };
+
+      hope-chaotic = {
+        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-chaotic".path;
       };
     };
     volumeCleanup.enable = true;
@@ -239,6 +251,7 @@ nix-daemon of the container, so all jobs share one Nix store and do not download
   sops.secrets = garuda-lib.mkSecrets [
     "gitlab-runner/runners/hope-nix-caching"
     "gitlab-runner/runners/hope-nix-privileged"
+    "gitlab-runner/runners/hope-chaotic"
   ];
 
   system.stateVersion = "26.11";

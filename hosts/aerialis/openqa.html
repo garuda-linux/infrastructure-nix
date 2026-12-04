@@ -36,10 +36,10 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-3733caf9.js";
+            window.path_to_searchindex_js = "../../searchindex-baf81ad0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-df9ee502.js"></script>
+        <script src="../../toc-61b4c9ba.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -185,10 +185,9 @@ The <code>openqa:&lt;edition&gt;</code> job of its ISO pipeline is the gate befo
 <h3 id="container-explanations"><a class="header" href="#container-explanations">Container explanations</a></h3>
 <ul>
 <li><strong>webui</strong>: the openQA web UI, scheduler, websockets, gru and livehandler with Apache in one container (<code>openqa_webui</code> image without <code>MODE</code>). The database is <code>openqa</code> in the <a href="postgres.html">postgres</a> container.</li>
-<li><strong>worker</strong>: a single openQA worker, so one test VM runs at a time. The image <code>openqa-worker:latest</code> is built by image-builder (<code>ci/openqa.Containerfile</code> on the upstream <code>openqa_worker</code> image), with <code>Inline::Python</code> for the Python tests and the OVMF files under <code>/usr/share/garuda-openqa/</code>.</li>
 </ul>
 <h2 id="resource-limits"><a class="header" href="#resource-limits">Resource limits</a></h2>
-<p>The web services of aerialis come first. The nspawn container caps web UI, worker and QEMU together:</p>
+<p>aerialis runs no openQA workers. The web services of aerialis come first. The nspawn container caps the web UI:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -203,13 +202,12 @@ The <code>openqa:&lt;edition&gt;</code> job of its ISO pipeline is the gate befo
 </tbody>
 </table>
 </div>
-<p>The <code>install</code> scenario uses a VM with 6 GB and 4 vCPUs, <code>live-modes</code> one with 12 GB.</p>
 <h2 id="data"><a class="header" href="#data">Data</a></h2>
-<p><code>/data_2/containers/openqa</code> on the host (<code>/var/lib/openqa-data</code> in the container): <code>factory</code> (ISOs and disk images), <code>testresults</code>, <code>images</code>, <code>tests</code> and the worker <code>pool</code>. Not backed up. The database is in the borgmatic dumps of postgres.</p>
+<p><code>/data_2/containers/openqa</code> on the host (<code>/var/lib/openqa-data</code> in the container): <code>factory</code> (ISOs and disk images), <code>testresults</code>, <code>images</code> and <code>tests</code>. Not backed up. The database is in the borgmatic dumps of postgres.</p>
 <p>openQA cleans up after each job (<code>[minion_task_triggers]</code>): results after 90 days, untracked assets after 7 days, assets of a job group above 60 GiB.</p>
 <h2 id="authentication"><a class="header" href="#authentication">Authentication</a></h2>
 <p>openQA accepts any GitLab account. web-front therefore puts <code>/login</code> behind <a href="https://oauth2-proxy.github.io/oauth2-proxy/">oauth2-proxy</a>, which only lets members of the GitLab group <code>garuda-linux</code> through (the same GitLab application, which also needs the scopes <code>openid</code> and <code>email</code> and the callback <code>https://openqa.garudalinux.org/oauth2/callback</code>). Everything else, including <code>/api</code>, stays public.</p>
-<p>The worker and the image-builder pipeline use API keys, created under <em>Manage API keys</em>.</p>
+<p>The image-builder pipeline uses an API key, created under <em>Manage API keys</em>.</p>
 <h2 id="restarting-containers"><a class="header" href="#restarting-containers">Restarting containers</a></h2>
 <pre><code class="language-bash">sudo systemctl restart compose-runner-openqa
 </code></pre>
@@ -253,15 +251,11 @@ in
             targetFileName = "database.ini";
             file = config.sops.templates."openqa-database.ini".path;
           }
-          {
-            targetFileName = "client.conf";
-            file = config.sops.templates."openqa-client.conf".path;
-          }
         ];
       };
     };
 
-  # Written by different unprivileged users in webui and worker
+  # Written by unprivileged users of the webui container
   systemd.tmpfiles.rules = map (dir: "d /var/lib/openqa-data/${dir} 0777 root root") [
     "factory"
     "factory/iso"
@@ -270,14 +264,11 @@ in
     "factory/repo"
     "factory/tmp"
     "images"
-    "pool"
     "testresults"
     "tests"
   ];
 
   sops.secrets = {
-    "openqa/api_key" = { };
-    "openqa/api_secret" = { };
     "openqa/db_password" = { };
     "openqa/oauth2_key" = { };
     "openqa/oauth2_secret" = { };
@@ -332,13 +323,6 @@ in
       user = openqa
       password = ${ph."openqa/db_password"}
     '';
-
-    # Section = HOST in workers.ini
-    "openqa-client.conf" = mkConfig ''
-      [webui]
-      key = ${ph."openqa/api_key"}
-      secret = ${ph."openqa/api_secret"}
-    '';
   };
 
   system.stateVersion = "26.11";
@@ -355,6 +339,7 @@ in
       - ./database.ini:/data/conf/database.ini:ro
       # Patched upstream start script, caps webui prefork workers at 8
       - ./run_openqa.sh:/root/run_openqa.sh:ro
+      - ./symlinks.conf:/etc/apache2/conf.d/zz-openqa-symlinks.conf:ro
       - /var/lib/openqa-data/factory:/data/factory
       - /var/lib/openqa-data/images:/data/images
       - /var/lib/openqa-data/testresults:/data/testresults
@@ -367,23 +352,6 @@ in
       timeout: 5s
       retries: 5
       start_period: 60s
-    restart: always
-
-  worker:
-    image: registry.gitlab.com/garuda-linux/tools/image-builder/openqa-worker:latest
-    container_name: openqa-worker
-    devices: [/dev/kvm]
-    environment:
-      OPENQA_WORKER_INSTANCE: '1'
-    volumes:
-      - ./workers.ini:/data/conf/workers.ini:ro
-      - ./client.conf:/data/conf/client.conf:ro
-      - /var/lib/openqa-data/factory:/data/factory
-      - /var/lib/openqa-data/tests:/data/tests:ro
-      - /var/lib/openqa-data/pool:/var/lib/openqa/pool
-    depends_on:
-      webui:
-        condition: service_healthy
     restart: always
 </code></pre>
 

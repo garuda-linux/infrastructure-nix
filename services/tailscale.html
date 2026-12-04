@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-3733caf9.js";
+            window.path_to_searchindex_js = "../searchindex-baf81ad0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-df9ee502.js"></script>
+        <script src="../toc-61b4c9ba.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -231,6 +231,12 @@
 			"src":    ["tag:mirror"],
 			"dst":    ["tag:monitoring:3030"],
 		},
+		// The openQA web UI on aerialis reaches the command server of the CI workers (live view)
+		{
+			"action": "accept",
+			"src":    ["100.100.1.20"],
+			"dst":    ["tag:openqa-ci:20013"],
+		},
 	],
 	// Current infra maintainers
 	"groups": {
@@ -243,6 +249,7 @@
 		"tag:chaotic-node": ["group:admins"],
 		"tag:monitoring":   ["group:admins"],
 		"tag:mirror":       ["group:admins"],
+		"tag:openqa-ci":    ["group:admins"],
 	},
 }
 </code></pre>

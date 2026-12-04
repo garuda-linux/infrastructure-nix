@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-3733caf9.js";
+            window.path_to_searchindex_js = "../searchindex-baf81ad0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-df9ee502.js"></script>
+        <script src="../toc-61b4c9ba.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -179,9 +179,8 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="hope"><a class="header" href="#hope">hope</a></h1>
-<p>hope is a Hetzner EX44 that runs the CI runners. It takes over the GitHub runner and the NixOS GitLab runners of
-<a href="stormwing.html">stormwing</a>. All services and containers of hope are defined in <code>nixos/hosts/hope.nix</code> and its
-submodules.</p>
+<p>hope is a Hetzner EX44 that runs the GitHub runner and the NixOS GitLab runners. All services and containers of
+hope are defined in <code>nixos/hosts/hope.nix</code> and its submodules.</p>
 <h2 id="network"><a class="header" href="#network">Network</a></h2>
 <div class="table-wrapper">
 <table>
@@ -344,6 +343,11 @@ in
               name = "iso-image-builder";
               hostPath = isoDir;
               mountPoint = "/srv/iso/image-builder";
+            }
+            {
+              name = "runner-cache";
+              hostPath = "/data/containers/gitlab-runner/cache";
+              mountPoint = "/srv/gitlab-runner/cache";
             }
           ];
           forwardPorts = [

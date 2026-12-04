@@ -36,10 +36,10 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-3733caf9.js";
+            window.path_to_searchindex_js = "../../searchindex-baf81ad0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-df9ee502.js"></script>
+        <script src="../../toc-61b4c9ba.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -302,7 +302,7 @@ See <a href="../../procedures/disaster-recovery.html">Disaster recovery</a> for 
         condition: always
         delay: 120s
   watchtower:
-    image: nickfedor/watchtower:1.24.0
+    image: nickfedor/watchtower:1.24.3
     container_name: watchtower
     command: --cleanup matterbridge vaultwarden thelounge syncserver
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
