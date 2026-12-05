@@ -1,6 +1,6 @@
 # hope
 
-hope is a Hetzner EX44 that runs the GitHub runner and the NixOS GitLab runners. All services and containers of
+hope is a Hetzner EX44 that runs the GitHub runner and the NixOS GitLab runners and serves the image-builder ISOs. All services and containers of
 hope are defined in `nixos/hosts/hope.nix` and its submodules.
 
 ## Network
@@ -23,3 +23,4 @@ hope are defined in `nixos/hosts/hope.nix` and its submodules.
 
 - [github-runner](hope/github-runner.md): GitHub Actions runner.
 - [gitlab-runner](hope/gitlab-runner.md): NixOS GitLab runners with the shared Nix store.
+- [web-front](hope/web-front.md): serves the image-builder ISOs at `image-builder.garudalinux.org`.

@@ -40,6 +40,7 @@
 - [hope](./hosts/hope.md)
   - [github-runner](hosts/hope/github-runner.md)
   - [gitlab-runner](hosts/hope/gitlab-runner.md)
+  - [web-front](hosts/hope/web-front.md)
 
 # Repository infrastructure
 

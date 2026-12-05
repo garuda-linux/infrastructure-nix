@@ -39,6 +39,7 @@ D("garudalinux.org", REG_NONE, CF_MANAGE_COMMENTS, DnsProvider(DNS_CLOUDFLAREAPI
     A("aerialis", "157.180.57.100"),
     A("hope", "65.108.193.164"),
     AAAA("hope", "2a01:4f9:1a:95ad::2"),
+    A("image-builder", "65.108.193.164", CF_COMMENT("No AAAA: the NAT forwards of hope to web-front are IPv4-only")),
     CNAME("bin", "aerialis.garudalinux.org.", CF_PROXY_ON),
     CNAME("bitwarden", "aerialis.garudalinux.org.", CF_PROXY_ON),
     CNAME("builds", "stormwing.garudalinux.org."),

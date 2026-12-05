@@ -247,13 +247,8 @@ in
             break;
           '';
         };
-        # Unpublished ISOs for the openQA gate, unlisted
-        locations."~ ^/iso/image-builder/[^/]+/staging/" = {
-          root = "/srv/http/";
-          extraConfig = ''
-            autoindex off;
-          '';
-        };
+        locations."~ ^/iso/image-builder(/[^\\s]*)?$".return =
+          "301 https://image-builder.garudalinux.org$1$is_args$args";
       };
     };
   };

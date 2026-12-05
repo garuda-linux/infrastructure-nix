@@ -59,6 +59,7 @@ in
           "/data/persistent/var/lib/tailscale"
           "/data/containers/github-runner/ssh"
           "/data/containers/gitlab-runner/gitlab-runner"
+          "/data/containers/web-front/acme"
         ];
       };
     };
@@ -86,6 +87,21 @@ in
         }
       ];
     };
+    nat.forwardPorts = [
+      (garuda-lib.mkNatForward {
+        sourcePort = 80;
+        destination = "10.0.5.30:80";
+      })
+      (garuda-lib.mkNatForward {
+        sourcePort = 443;
+        destination = "10.0.5.30:443";
+      })
+      (garuda-lib.mkNatForward {
+        sourcePort = 443;
+        destination = "10.0.5.30:443";
+        proto = "udp";
+      })
+    ];
   };
 
   services.garuda-nspawn = {
@@ -165,6 +181,33 @@ in
 
           # Docker userns-remap (unprivileged `nix` runner) needs an unmasked /proc
           writableApiVfs = true;
+        };
+
+        web-front = {
+          mounts = [
+            {
+              name = "acme";
+              hostPath = "/data/containers/web-front/acme";
+              mountPoint = "/var/lib/acme";
+            }
+            {
+              name = "nginx";
+              hostPath = "/data/containers/web-front/nginx";
+              mountPoint = "/var/log/nginx";
+            }
+            {
+              name = "iso-image-builder";
+              hostPath = isoDir;
+              mountPoint = "/srv/http";
+              readOnly = true;
+            }
+          ];
+          forwardPorts = [
+            {
+              containerPort = 22;
+              hostPort = 240;
+            }
+          ];
         };
       };
     };

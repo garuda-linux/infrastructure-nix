@@ -268,14 +268,17 @@ let
       args: config.garuda-lib.allowOnlyCloudflareZerotrust (mkProxyVhost (args // { realIp = false; }));
 
     mkWebFront =
-      { host, vhosts }:
+      {
+        host,
+        vhosts,
+        cloudflared ? true,
+      }:
       {
         garuda =
           recursiveUpdate
             (mkMonitoring {
               inherit host;
-              units = [
-                "cloudflared-tunnel-garuda-cloudflared-legacy.service"
+              units = optional cloudflared "cloudflared-tunnel-garuda-cloudflared-legacy.service" ++ [
                 "nginx.service"
               ];
               exporters = [ "nginxExporter" ];
@@ -286,26 +289,32 @@ let
                 hostLabel = "web-front-${host}";
               };
             };
-        systemd.services.cloudflared-metrics-proxy = mkTunnel {
-          bind = (monitoring.hostContainers host).web-front;
-          listen = monitoring.ports.cloudflaredMetrics;
-          target = "127.0.0.1:${toString monitoring.ports.cloudflaredMetrics}";
-          after = [ "cloudflared-tunnel-garuda-cloudflared-legacy.service" ];
-          wants = [ "cloudflared-tunnel-garuda-cloudflared-legacy.service" ];
-          description = "Expose cloudflared metrics on the container address";
+        systemd.services = optionalAttrs cloudflared {
+          cloudflared-metrics-proxy = mkTunnel {
+            bind = (monitoring.hostContainers host).web-front;
+            listen = monitoring.ports.cloudflaredMetrics;
+            target = "127.0.0.1:${toString monitoring.ports.cloudflaredMetrics}";
+            after = [ "cloudflared-tunnel-garuda-cloudflared-legacy.service" ];
+            wants = [ "cloudflared-tunnel-garuda-cloudflared-legacy.service" ];
+            description = "Expose cloudflared metrics on the container address";
+          };
         };
-        networking.firewall.interfaces."eth0".allowedTCPPorts = [ monitoring.ports.cloudflaredMetrics ];
-        services.nginx = {
-          enable = true;
-          statusPage = true;
-          virtualHosts = vhosts;
+        networking.firewall.interfaces."eth0".allowedTCPPorts = optional cloudflared monitoring.ports.cloudflaredMetrics;
+        services = {
+          nginx = {
+            enable = true;
+            statusPage = true;
+            virtualHosts = vhosts;
+          };
+        }
+        // optionalAttrs cloudflared {
+          garuda-cloudflared = {
+            enable = true;
+            ingress = config.garuda-lib.generateCloudflaredIngress vhosts;
+            tunnel-credentials = config.sops.secrets."cloudflare/tunnels/${host}".path;
+          };
         };
-        services.garuda-cloudflared = {
-          enable = true;
-          ingress = config.garuda-lib.generateCloudflaredIngress vhosts;
-          tunnel-credentials = config.sops.secrets."cloudflare/tunnels/${host}".path;
-        };
-        sops.secrets."cloudflare/tunnels/${host}" = { };
+        sops.secrets = optionalAttrs cloudflared { "cloudflare/tunnels/${host}" = { }; };
       };
 
     # Untrusted CI containers: no default modules, no user flake config.

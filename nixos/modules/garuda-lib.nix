@@ -204,6 +204,7 @@ let
         containers = {
           github-runner = "10.0.5.10";
           gitlab-runner = "10.0.5.20";
+          web-front = "10.0.5.30";
         };
         serviceProxies = [
           {
@@ -211,6 +212,12 @@ let
             container = "gitlab-runner";
             port = 39252;
             targetPort = ports.gitlabRunnerMetrics;
+          }
+          {
+            name = "web-front-nginx";
+            container = "web-front";
+            port = ports.nginxExporter;
+            targetPort = ports.nginxExporter;
           }
         ];
         nodeProxies = [
@@ -221,6 +228,10 @@ let
           {
             name = "gitlab-runner";
             port = 31020;
+          }
+          {
+            name = "web-front";
+            port = 31030;
           }
         ];
       };
@@ -419,6 +430,7 @@ let
     nginxTargets = [
       "${aerialisContainers.web-front}:${toString ports.nginxExporter}"
       "${tailnetHosts.stormwing}:${toString ports.nginxExporter}"
+      "${tailnetHosts.hope}:${toString ports.nginxExporter}"
     ];
 
     cloudflaredTargets = [
