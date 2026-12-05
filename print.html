@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-57ab33c2.js";
+            window.path_to_searchindex_js = "searchindex-89314bef.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-61b4c9ba.js"></script>
+        <script src="toc-9ef837c1.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3971,13 +3971,8 @@ in
             break;
           '';
         };
-        # Unpublished ISOs for the openQA gate, unlisted
-        locations."~ ^/iso/image-builder/[^/]+/staging/" = {
-          root = "/srv/http/";
-          extraConfig = ''
-            autoindex off;
-          '';
-        };
+        locations."~ ^/iso/image-builder(/[^\\s]*)?$".return =
+          "301 https://image-builder.garudalinux.org$1$is_args$args";
       };
     };
   };
@@ -4519,7 +4514,7 @@ in
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="hope"><a class="header" href="#hope">hope</a></h1>
-<p>hope is a Hetzner EX44 that runs the GitHub runner and the NixOS GitLab runners. All services and containers of
+<p>hope is a Hetzner EX44 that runs the GitHub runner and the NixOS GitLab runners and serves the image-builder ISOs. All services and containers of
 hope are defined in <code>nixos/hosts/hope.nix</code> and its submodules.</p>
 <h2 id="network"><a class="header" href="#network">Network</a></h2>
 <div class="table-wrapper">
@@ -4598,6 +4593,7 @@ in
           "/data/persistent/var/lib/tailscale"
           "/data/containers/github-runner/ssh"
           "/data/containers/gitlab-runner/gitlab-runner"
+          "/data/containers/web-front/acme"
         ];
       };
     };
@@ -4625,6 +4621,21 @@ in
         }
       ];
     };
+    nat.forwardPorts = [
+      (garuda-lib.mkNatForward {
+        sourcePort = 80;
+        destination = "10.0.5.30:80";
+      })
+      (garuda-lib.mkNatForward {
+        sourcePort = 443;
+        destination = "10.0.5.30:443";
+      })
+      (garuda-lib.mkNatForward {
+        sourcePort = 443;
+        destination = "10.0.5.30:443";
+        proto = "udp";
+      })
+    ];
   };
 
   services.garuda-nspawn = {
@@ -4705,6 +4716,33 @@ in
           # Docker userns-remap (unprivileged `nix` runner) needs an unmasked /proc
           writableApiVfs = true;
         };
+
+        web-front = {
+          mounts = [
+            {
+              name = "acme";
+              hostPath = "/data/containers/web-front/acme";
+              mountPoint = "/var/lib/acme";
+            }
+            {
+              name = "nginx";
+              hostPath = "/data/containers/web-front/nginx";
+              mountPoint = "/var/log/nginx";
+            }
+            {
+              name = "iso-image-builder";
+              hostPath = isoDir;
+              mountPoint = "/srv/http";
+              readOnly = true;
+            }
+          ];
+          forwardPorts = [
+            {
+              containerPort = 22;
+              hostPort = 240;
+            }
+          ];
+        };
       };
     };
   };
@@ -4718,6 +4756,7 @@ in
 <ul>
 <li><a href="#github-runner-hope">github-runner</a>: GitHub Actions runner.</li>
 <li><a href="#gitlab-runner-hope">gitlab-runner</a>: NixOS GitLab runners with the shared Nix store.</li>
+<li><a href="#web-front-hope">web-front</a>: serves the image-builder ISOs at <code>image-builder.garudalinux.org</code>.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="github-runner-hope"><a class="header" href="#github-runner-hope">github-runner (hope)</a></h1>
@@ -4871,6 +4910,69 @@ script installs Nix, git and cacert into every job container. <code>hope-chaotic
     "gitlab-runner/runners/hope-nix-privileged"
     "gitlab-runner/runners/hope-chaotic"
   ];
+
+  system.stateVersion = "26.11";
+}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="web-front-hope"><a class="header" href="#web-front-hope">web-front (hope)</a></h1>
+<p>This container serves the ISOs of <a href="https://gitlab.com/garuda-linux/tools/image-builder">image-builder</a> at
+<a href="https://image-builder.garudalinux.org">image-builder.garudalinux.org</a>. It mounts <code>/data/iso/image-builder</code> of the host
+read-only, the directory the <code>hope-nix-privileged</code> runner publishes to. hope forwards ports 80 and 443 to it, there is
+no Cloudflare tunnel. The staging directories of running pipelines return 404.</p>
+<h2 id="nix-expression-18"><a class="header" href="#nix-expression-18">Nix expression</a></h2>
+<p>Configuration for the <code>web-front</code> container on hope.</p>
+<pre><code class="language-nix">{
+  garuda-lib,
+  sources,
+  ...
+}:
+let
+  webFront = garuda-lib.mkWebFront {
+    host = "hope";
+    cloudflared = false;
+    inherit vhosts;
+  };
+
+  vhosts = {
+    "image-builder.garudalinux.org" = {
+      addSSL = true;
+      http3 = true;
+      quic = true;
+      useACMEHost = "garudalinux.org";
+      root = "/srv/http";
+      extraConfig = ''
+        autoindex on;
+        autoindex_format xml;
+        xslt_string_param path $uri;
+        xslt_string_param hostname "Garuda Linux image-builder";
+      '';
+      locations."/".extraConfig = ''
+        xslt_stylesheet "${garuda-lib.xslt_style}";
+        if ($arg_sourceforge) {
+          rewrite ^/(.*)$ https://sourceforge.net/projects/garuda-linux/files/image-builder/$1? permanent;
+        }
+        if ($arg_r2) {
+          set $args "";
+          rewrite ^/(.*)$ https://r2.garudalinux.org/iso/image-builder/$1?r2request permanent;
+        }
+      '';
+      # Unpublished ISOs of running pipelines
+      locations."~ ^/[^/]+/staging(/|$)".return = "404";
+    };
+    "_" = garuda-lib.mkCatchAllVhost { };
+  };
+in
+{
+  imports = sources.defaultModules ++ [ ../../modules ];
+
+  inherit (webFront)
+    garuda
+    networking
+    services
+    sops
+    systemd
+    ;
 
   system.stateVersion = "26.11";
 }

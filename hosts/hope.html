@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-57ab33c2.js";
+            window.path_to_searchindex_js = "../searchindex-89314bef.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-61b4c9ba.js"></script>
+        <script src="../toc-9ef837c1.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -179,7 +179,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="hope"><a class="header" href="#hope">hope</a></h1>
-<p>hope is a Hetzner EX44 that runs the GitHub runner and the NixOS GitLab runners. All services and containers of
+<p>hope is a Hetzner EX44 that runs the GitHub runner and the NixOS GitLab runners and serves the image-builder ISOs. All services and containers of
 hope are defined in <code>nixos/hosts/hope.nix</code> and its submodules.</p>
 <h2 id="network"><a class="header" href="#network">Network</a></h2>
 <div class="table-wrapper">
@@ -258,6 +258,7 @@ in
           "/data/persistent/var/lib/tailscale"
           "/data/containers/github-runner/ssh"
           "/data/containers/gitlab-runner/gitlab-runner"
+          "/data/containers/web-front/acme"
         ];
       };
     };
@@ -285,6 +286,21 @@ in
         }
       ];
     };
+    nat.forwardPorts = [
+      (garuda-lib.mkNatForward {
+        sourcePort = 80;
+        destination = "10.0.5.30:80";
+      })
+      (garuda-lib.mkNatForward {
+        sourcePort = 443;
+        destination = "10.0.5.30:443";
+      })
+      (garuda-lib.mkNatForward {
+        sourcePort = 443;
+        destination = "10.0.5.30:443";
+        proto = "udp";
+      })
+    ];
   };
 
   services.garuda-nspawn = {
@@ -365,6 +381,33 @@ in
           # Docker userns-remap (unprivileged `nix` runner) needs an unmasked /proc
           writableApiVfs = true;
         };
+
+        web-front = {
+          mounts = [
+            {
+              name = "acme";
+              hostPath = "/data/containers/web-front/acme";
+              mountPoint = "/var/lib/acme";
+            }
+            {
+              name = "nginx";
+              hostPath = "/data/containers/web-front/nginx";
+              mountPoint = "/var/log/nginx";
+            }
+            {
+              name = "iso-image-builder";
+              hostPath = isoDir;
+              mountPoint = "/srv/http";
+              readOnly = true;
+            }
+          ];
+          forwardPorts = [
+            {
+              containerPort = 22;
+              hostPort = 240;
+            }
+          ];
+        };
       };
     };
   };
@@ -378,6 +421,7 @@ in
 <ul>
 <li><a href="hope/github-runner.html">github-runner</a>: GitHub Actions runner.</li>
 <li><a href="hope/gitlab-runner.html">gitlab-runner</a>: NixOS GitLab runners with the shared Nix store.</li>
+<li><a href="hope/web-front.html">web-front</a>: serves the image-builder ISOs at <code>image-builder.garudalinux.org</code>.</li>
 </ul>
 
                     </main>
