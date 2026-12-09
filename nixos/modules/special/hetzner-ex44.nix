@@ -37,6 +37,8 @@
 
   nix.settings.max-jobs = 8;
 
+  boot.kernelModules = [ "nct6775" ];
+
   hardware.enableRedistributableFirmware = true;
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 

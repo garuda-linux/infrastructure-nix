@@ -4,6 +4,28 @@
 # (meminfo, vmstat, /proc/stat, /sys, timex, ...) that nspawn containers
 # see identically to their host. Alertmanager inhibits the container-job
 # duplicates of these while the host's own alert keeps firing.
+let
+  mkHostRule =
+    {
+      alert,
+      expr,
+      for,
+      severity,
+      summary,
+      description,
+    }:
+    {
+      inherit alert expr for;
+      labels = {
+        inherit severity;
+        scope = "host";
+      };
+      annotations = {
+        summary = "${summary} (instance {{ $labels.instance }})";
+        description = "${description}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+      };
+    };
+in
 [
   {
     name = "NodeExporter";
@@ -459,6 +481,32 @@
           summary = "Host clock not synchronising (instance {{ $labels.instance }})";
           description = "Clock not synchronising. Ensure NTP is configured on this host.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
+      }
+    ]
+    ++ map mkHostRule [
+      {
+        alert = "HostCpuTooHot";
+        expr = "max by (instance, job) (node_hwmon_temp_celsius{chip=~\"platform_coretemp_.*\"}) > 90";
+        for = "5m";
+        severity = "critical";
+        summary = "Host CPU too hot";
+        description = "CPU temperature above 90°C";
+      }
+      {
+        alert = "HostCpuThermalThrottling";
+        expr = "max by (instance, job) (rate(node_cpu_package_throttles_total{job=\"node-hosts\"}[5m])) > 0";
+        for = "15m";
+        severity = "warning";
+        summary = "Host CPU thermal throttling";
+        description = "CPU package has been thermally throttled for 15 minutes";
+      }
+      {
+        alert = "HostFanTooSlow";
+        expr = "node_hwmon_fan_rpm{chip=~\"platform_nct6775_.*\"} < 500";
+        for = "5m";
+        severity = "warning";
+        summary = "Host fan too slow";
+        description = "Fan {{ $labels.sensor }} below 500 RPM";
       }
     ];
   }

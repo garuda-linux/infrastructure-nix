@@ -468,10 +468,15 @@ in
               "cpufreq"
               "cpu"
               "filesystem"
-              "hwmon"
               "textfile"
+            ]
+            ++ lib.optional (!config.boot.isContainer) "hwmon";
+            # Containers see the host's /sys/class/hwmon, which duplicates every hardware alert per container
+            disabledCollectors = lib.optional config.boot.isContainer "hwmon";
+            extraFlags = [
+              "--collector.textfile.directory=${cfg.prometheus.nodeExporter.textfileDirectory}"
+              "--collector.hwmon.sensor-exclude=platform_nct6775_[0-9]+;(temp(5|7|9|1[0-2])|intrusion1|fan[134])"
             ];
-            extraFlags = [ "--collector.textfile.directory=${cfg.prometheus.nodeExporter.textfileDirectory}" ];
             enable = true;
           };
           tailscale = lib.mkIf cfg.prometheus.tailscaleExporter.enable {
@@ -782,10 +787,14 @@ in
             "cpufreq"
             "cpu"
             "filesystem"
-            "hwmon"
             "textfile"
+          ]
+          ++ lib.optional (!config.boot.isContainer) "hwmon";
+          disabledCollectors = lib.optional config.boot.isContainer "hwmon";
+          extraFlags = [
+            "--collector.textfile.directory=${cfg.prometheus.nodeExporter.textfileDirectory}"
+            "--collector.hwmon.sensor-exclude=platform_nct6775_[0-9]+;(temp(5|7|9|1[0-2])|intrusion1|fan[134])"
           ];
-          extraFlags = [ "--collector.textfile.directory=${cfg.prometheus.nodeExporter.textfileDirectory}" ];
           enable = true;
         };
         services.prometheus.exporters.smartctl = lib.mkIf cfg.prometheus.smartctlExporter.enable {
