@@ -1,5 +1,4 @@
 {
-  config,
   garuda-lib,
   sources,
   ...
@@ -15,21 +14,13 @@
     ];
   };
 
-  networking.firewall.interfaces."eth0".allowedTCPPorts = [ 9252 ];
-
   services.garuda-gitlab-runner = {
     enable = true;
     runners = {
-      hope-nix-caching = {
-        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-nix-caching".path;
-        nix-caching.enable = true;
-      };
+      hope-nix-caching.nix-caching.enable = true;
 
-      # Privileged and root (no userns remap), with /dev/kvm.
-      # Set to "protected" in GitLab, so only main branch jobs reach it.
+      # Privileged and root (no userns remap), with /dev/kvm, so protected in data/runners.nix.
       hope-nix-privileged = {
-        authenticationTokenConfigFile =
-          config.sops.secrets."gitlab-runner/runners/hope-nix-privileged".path;
         nix-privileged.enable = true;
         kvm.enable = true;
         # The ISO jobs of image-builder write to /data/iso/image-builder on the host
@@ -38,18 +29,10 @@
         dockerCacheVolume = "/srv/gitlab-runner/cache:/cache";
       };
 
-      hope-chaotic = {
-        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-chaotic".path;
-      };
+      hope-chaotic = { };
     };
     volumeCleanup.enable = true;
   };
-
-  sops.secrets = garuda-lib.mkSecrets [
-    "gitlab-runner/runners/hope-nix-caching"
-    "gitlab-runner/runners/hope-nix-privileged"
-    "gitlab-runner/runners/hope-chaotic"
-  ];
 
   system.stateVersion = "26.11";
 }

@@ -24,6 +24,12 @@ let
     SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
     USER = "root";
   };
+  dindEnvVars = {
+    DOCKER_TLS_CERTDIR = "/certs";
+    DOCKER_HOST = "tcp://docker:2376";
+    DOCKER_TLS_VERIFY = "1";
+    DOCKER_CERT_PATH = "/certs/client";
+  };
   nixContainerSetup = ''
     mkdir -p -m 0755 /nix/var/log/nix/drvs
     mkdir -p -m 0755 /nix/var/nix/gcroots
@@ -115,6 +121,26 @@ let
     '';
   };
 
+  # nixpkgs names a registration after a hash of the runner's Nix config, which holds the token file's path but not
+  # its content.
+  tokenCheckScript = pkgs.writeShellApplication {
+    name = "gitlab-runner-token-check";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      state=/var/lib/private/gitlab-runner
+      stamp=$state/tokens.sha256
+      current=$(cat ${
+        lib.escapeShellArgs (lib.mapAttrsToList (_: r: r.authenticationTokenConfigFile) cfg.runners)
+      } | sha256sum | cut -d ' ' -f 1)
+      if [ "$(cat "$stamp" 2>/dev/null)" != "$current" ]; then
+        echo "runner tokens changed, registering all runners again"
+        rm -f "$state/.gitlab-runner/config.toml"
+        mkdir -p "$state"
+        echo "$current" > "$stamp"
+      fi
+    '';
+  };
+
   # Privileged jobs can't run in the remapped user namespace.
   # They opt out with --docker-userns host and stay root, so only protected jobs may use them.
   isPrivileged = r: r.nix-privileged.enable || r.dind.enable || r.kvm.enable;
@@ -132,45 +158,55 @@ in
     runners = lib.mkOption {
       default = { };
       type = lib.types.attrsOf (
-        lib.types.submodule {
-          options = {
-            authenticationTokenConfigFile = lib.mkOption {
-              type = lib.types.str;
-              description = "Absolute path to the authentication token configuration file";
+        lib.types.submodule (
+          { name, ... }:
+          {
+            options = {
+              authenticationTokenConfigFile = lib.mkOption {
+                type = lib.types.str;
+                default = config.sops.secrets."gitlab-runner/runners/${name}".path;
+                defaultText = lib.literalExpression ''config.sops.secrets."gitlab-runner/runners/<name>".path'';
+                description = "Absolute path to the authentication token configuration file";
+              };
+              tagList = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+              };
+              dockerExtraHosts = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "Custom host-to-IP mappings for Docker executor containers.";
+              };
+              dockerExtraVolumes = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "Extra volumes for the job containers of a nix-privileged runner.";
+              };
+              dockerCacheVolume = lib.mkOption {
+                type = lib.types.str;
+                default = "/cache";
+                description = "The /cache volume of a nix-privileged runner. The default anonymous volume differs per concurrent slot, a bind mount (`<dir>:/cache`) is the same for every job.";
+              };
+              limit = lib.mkOption {
+                type = lib.types.ints.unsigned;
+                default = 0;
+                description = "Maximum number of concurrent jobs of this runner. 0 means no limit.";
+              };
+              nix-caching = {
+                enable = lib.mkEnableOption "Nix caching for Docker executor";
+              };
+              nix-privileged = {
+                enable = lib.mkEnableOption "Nix caching with docker:dind image, privileged and root (no user namespace remapping)";
+              };
+              dind = {
+                enable = lib.mkEnableOption "Docker-in-Docker support (privileged mode)";
+              };
+              kvm = {
+                enable = lib.mkEnableOption "KVM passthrough (/dev/kvm, implies privileged and no user namespace remapping)";
+              };
             };
-            tagList = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [ ];
-            };
-            dockerExtraHosts = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [ ];
-              description = "Custom host-to-IP mappings for Docker executor containers.";
-            };
-            dockerExtraVolumes = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [ ];
-              description = "Extra volumes for the job containers of a nix-privileged runner.";
-            };
-            dockerCacheVolume = lib.mkOption {
-              type = lib.types.str;
-              default = "/cache";
-              description = "The /cache volume of a nix-privileged runner. The default anonymous volume differs per concurrent slot, a bind mount (`<dir>:/cache`) is the same for every job.";
-            };
-            nix-caching = {
-              enable = lib.mkEnableOption "Nix caching for Docker executor";
-            };
-            nix-privileged = {
-              enable = lib.mkEnableOption "Nix caching with docker:dind image, privileged and root (no user namespace remapping)";
-            };
-            dind = {
-              enable = lib.mkEnableOption "Docker-in-Docker support (privileged mode)";
-            };
-            kvm = {
-              enable = lib.mkEnableOption "KVM passthrough (/dev/kvm, implies privileged and no user namespace remapping)";
-            };
-          };
-        }
+          }
+        )
       );
     };
 
@@ -258,7 +294,7 @@ in
       services = lib.mapAttrs (
         _name: r:
         {
-          inherit (r) authenticationTokenConfigFile;
+          inherit (r) authenticationTokenConfigFile limit;
           requestConcurrency = 4;
           executor = "docker";
           inherit (r) dockerExtraHosts;
@@ -278,12 +314,7 @@ in
                 ++ lib.optionals r.kvm.enable [ "/dev/kvm:/dev/kvm" ]
                 ++ r.dockerExtraVolumes;
               preBuildScript = commonPreBuildScript;
-              environmentVariables = nixEnvVars // {
-                DOCKER_TLS_CERTDIR = "/certs";
-                DOCKER_HOST = "tcp://docker:2376";
-                DOCKER_TLS_VERIFY = "1";
-                DOCKER_CERT_PATH = "/certs/client";
-              };
+              environmentVariables = nixEnvVars // dindEnvVars;
               tagList =
                 if r.authenticationTokenConfigFile == null then
                   [
@@ -317,10 +348,31 @@ in
                   ]
                 else
                   lib.optionals r.kvm.enable [ "/dev/kvm:/dev/kvm" ];
+              # Jobs only add `services: [docker:dind]` to reach the Docker daemon.
+              environmentVariables = lib.optionalAttrs r.dind.enable dindEnvVars;
               tagList = if r.authenticationTokenConfigFile == null then r.tagList else [ ];
             }
         )
       ) cfg.runners;
+    };
+
+    networking.firewall.interfaces."eth0".allowedTCPPorts = [ 9252 ];
+
+    # The tokens live at gitlab-runner/runners/<name> in the host's sops file.
+    # Restarting runs gitlab-runner-token-check, which registers the runners again with the new token.
+    sops.secrets = lib.mapAttrs' (
+      name: _:
+      lib.nameValuePair "gitlab-runner/runners/${name}" { restartUnits = [ "gitlab-runner.service" ]; }
+    ) cfg.runners;
+
+    systemd.services.gitlab-runner-token-check = {
+      description = "Re-register GitLab runners whose token changed";
+      before = [ "gitlab-runner.service" ];
+      requiredBy = [ "gitlab-runner.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = lib.getExe tokenCheckScript;
+      };
     };
 
     services.gitlab-runner.clear-docker-cache = {

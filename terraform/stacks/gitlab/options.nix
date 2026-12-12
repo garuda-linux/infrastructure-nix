@@ -73,6 +73,19 @@ let
     };
   };
 
+  runner = types.submodule {
+    options = {
+      # The host whose sops file receives the token, at gitlab-runner/runners/<name>.
+      host = mkOption { type = types.str; };
+
+      group = mkOption { type = types.str; };
+      tags = withDefault (types.listOf types.str) [ ];
+      untagged = withDefault types.bool false;
+
+      protected = withDefault types.bool false;
+    };
+  };
+
   team = types.submodule {
     options = {
       name = mkOption { type = types.str; };
@@ -149,6 +162,7 @@ in
     projects = keyed project "GitLab projects by full path.";
     teams = keyed team "Team groups by full path, shared to the groups and projects they work on.";
     service_accounts = keyed serviceAccount "Service accounts of the top-level group by username.";
+    runners = keyed runner "Group runners by name. Their tokens go to secrets/<host>.yaml through tf-secrets.";
 
     # "<service account>/<token>" that creates and owns the pipeline schedules.
     scheduler = withDefault (types.nullOr types.str) null;

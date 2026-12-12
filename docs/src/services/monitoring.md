@@ -41,7 +41,7 @@ containers on their own Tailnet IP (`garuda-lib.mkRemoteHostTunnels`):
 
 - each container's node_exporter is proxied on `31000 + last octet of the container IP` (`nodeProxies`), scraped
   by the `node-<host>-containers` job
-- hope's GitLab runner metrics are proxied on 39252, stormwing's web-front cloudflared metrics on 32041
+- the GitLab runner metrics of hope and stormwing are proxied on 39252, stormwing's web-front cloudflared metrics on 32041
   (`serviceProxies`)
 - container logs are shipped to the bridge address and relayed by the `loki-relay` unit to `aerialis:3030`, where
   `loki-tailnet-proxy` forwards them into the monitoring container

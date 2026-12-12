@@ -10,7 +10,6 @@ A general overview of the folder structure can be found below:
 │   ├── docker
 │   │   └── configs
 │   ├── docker-proxied
-│   ├── firedragon-runner
 │   ├── github-runner
 │   ├── mastodon
 │   └── openqa

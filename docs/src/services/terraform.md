@@ -118,6 +118,15 @@ the new value in the same apply. The Transifex token is not a CI/CD variable, so
 
 After adding a service account or changing a picture in `avatars/`, run `gl-avatars`.
 
+`data/runners.nix` holds the group runners with their host, group and tags. Set `protected` for a runner that may
+only take jobs on protected branches and tags. Runners never take untagged jobs.
+
+The apply creates the runner in GitLab, and `tf-secrets gitlab` writes its token to `gitlab-runner/runners/<name>` in
+`secrets/<host>.yaml`, where `services.garuda-gitlab-runner` reads it by default. The host picks up the token on its
+next deploy. The token only changes when the runner is replaced, for example after a change of its group. A new token
+restarts `gitlab-runner.service` and registers all runners of that host again. The old runner managers stay in GitLab
+until you delete them.
+
 ## Usage
 
 ```bash

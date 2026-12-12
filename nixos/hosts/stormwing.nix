@@ -1,6 +1,5 @@
 {
   garuda-lib,
-  lib,
   ...
 }:
 let
@@ -51,7 +50,7 @@ in
           "/data_1/persistent/var/lib/tailscale"
           "/data_1/containers/web-front/acme"
           "/data_2/containers/chaotic-v4/syncthing"
-          "/data_2/containers/firedragon-runner"
+          "/data_2/containers/gitlab-runner/gitlab-runner"
         ];
         excludePatterns = [
           # Syncthing 2.x index database, rebuilt by rescanning, only the config is needed
@@ -182,25 +181,22 @@ in
           ];
         };
 
-        firedragon-runner = {
+        gitlab-runner = {
           mounts = [
             {
-              name = "firedragon-runner";
-              hostPath = "/data_2/containers/firedragon-runner";
-              mountPoint = "/var/garuda/compose-runner/firedragon-runner";
+              name = "gitlab-runner";
+              hostPath = "/data_2/containers/gitlab-runner/gitlab-runner";
+              mountPoint = "/var/lib/private/gitlab-runner";
             }
           ];
           forwardPorts = [
             {
               containerPort = 22;
-              hostPort = 250;
+              hostPort = 260;
             }
           ];
-          nspawn = {
-            ephemeral = lib.mkForce true;
-          };
-          defaults = false;
           needsDocker = true;
+          writableApiVfs = true;
           cpuWeight = 10;
           ioWeight = 10;
         };

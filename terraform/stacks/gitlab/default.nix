@@ -10,6 +10,7 @@ let
   inherit (config.gitlab)
     groups
     projects
+    runners
     scheduler
     service_accounts
     teams
@@ -160,6 +161,7 @@ in
     ./data/garuda-linux.nix
     ./data/automation.nix
     ./data/hooks.nix
+    ./data/runners.nix
     ./data/teams.nix
     ../../../secrets/terraform/gitlab/garuda-linux.nix
   ];
@@ -246,7 +248,22 @@ in
       assertion = schedules == { } || scheduler != null;
       message = "gitlab: pipeline schedules need `gitlab.scheduler`.";
     }
+    (bad "runners naming no group of the data" (
+      lib.mapAttrs (name: r: { key = "${name} in ${r.group}"; }) (
+        lib.filterAttrs (_: r: !(groups ? ${r.group})) runners
+      )
+    ))
   ];
+
+  # The env file that services.garuda-gitlab-runner reads as authenticationTokenConfigFile.
+  sops = lib.mkMerge (
+    lib.mapAttrsToList (name: r: {
+      "${r.host}.yaml"."gitlab-runner/runners/${name}" = ''
+        CI_SERVER_URL=https://gitlab.com
+        CI_SERVER_TOKEN=''${gitlab_user_runner.${tf.name name}.token}
+      '';
+    }) runners
+  );
 
   variable = {
     gitlab_token = tf.secret "GitLab token of the terraform service account, Owner of the group. From sops (TF_VAR_gitlab_token).";
@@ -417,6 +434,18 @@ in
       user_id = account e.parent "service_account_id";
       name = e.k;
     }) accountTokens;
+
+    gitlab_user_runner = lib.mapAttrs' (
+      name: r:
+      lib.nameValuePair (tf.name name) {
+        runner_type = "group_type";
+        group_id = group r.group "id";
+        description = name;
+        tag_list = r.tags;
+        inherit (r) untagged;
+        access_level = if r.protected then "ref_protected" else "not_protected";
+      }
+    ) runners;
 
     # Created with the token of `gitlab.scheduler`, so they belong to its service account.
     gitlab_pipeline_schedule = lib.mapAttrs (
