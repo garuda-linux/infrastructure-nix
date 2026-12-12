@@ -19,7 +19,7 @@ ssh-keygen -q -t ed25519 -N "" -C "root@$host" -f "$ssh_dir/ssh_host_ed25519_key
 ssh-keygen -q -t rsa -b 4096 -N "" -C "root@$host" -f "$ssh_dir/ssh_host_rsa_key"
 
 echo "age key of $host: $(ssh-to-age <"$ssh_dir/ssh_host_ed25519_key.pub")"
-echo "Add it to .sops.yaml, run 'sops updatekeys secrets/common.yaml' and create secrets/$host.yaml."
+echo "Add it to secrets/.sops.yaml, run 'sops updatekeys secrets/common.yaml' and create secrets/$host.yaml."
 read -rp "Press Enter to install $host on $ip, this wipes its disks ..."
 
 nixos-anywhere --flake ".#$host" --extra-files "$keys" --target-host "root@$ip" "$@"

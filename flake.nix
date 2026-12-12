@@ -2,6 +2,9 @@
   description = "Garuda Linux infrastructure flake ❄️";
 
   inputs = {
+    # secrets/ is the infra-nix-secrets submodule, which sops-nix reads at evaluation time
+    self.submodules = true;
+
     # Used by multiple flakes, have them use the same version
     flake-compat.url = "github:edolstra/flake-compat";
     flake-compat.flake = false;
@@ -249,6 +252,8 @@
               env = ''
                 export LC_ALL="C.UTF-8"
                 export NIX_PATH=nixpkgs=${nixpkgs}
+                # sops only searches the working directory and its parents for .sops.yaml
+                export SOPS_CONFIG="$(git rev-parse --show-toplevel)/secrets/.sops.yaml"
               '';
             in
             {

@@ -61,14 +61,15 @@ Most things are extracted automatically. Additions live in:
 Secrets are managed via the sops-nix module, which allows us to encrypt sensitive files and supply them in an encrypted way to our hosts.
 They will then be decrypted at runtime by using the hosts ed25519 SSH host key.
 This is done by using the `sops` tool, which encrypts files using a key stored in the `~/.config/sops/` directory.
-The encrypted files live in the `secrets` directory of this repository, recipients are configured in `.sops.yaml`:
+The encrypted files live in the private repository [infra-nix-secrets](https://gitlab.com/garuda-linux/infra-nix-secrets),
+which is checked out as the git submodule `secrets`. Recipients are configured in `secrets/.sops.yaml`:
 
 - `secrets/<host>.yaml` holds the secrets of one host and its containers, and is only decryptable by that host (and the admins).
   It is the default `sopsFile`, picked via the host name (or `garuda.motd.parentHost` inside containers).
 - `secrets/common.yaml` holds secrets needed on every host, like user password hashes. Secrets from it need
   `sopsFile = ../../secrets/common.yaml;` (relative to the module) in their `sops.secrets` declaration.
 
-A new host needs its age key (`ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub`) in `.sops.yaml`, a creation rule for
+A new host needs its age key (`ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub`) in `secrets/.sops.yaml`, a creation rule for
 its own file, and an entry in the `common.yaml` rule.
 Only values are encrypted, so key names are visible to anyone with access to the repository.
 Every secret is consumed at runtime via `sops.secrets` or `sops.templates`, nothing secret may be evaluated into the Nix store.
@@ -81,8 +82,14 @@ sops -e secrets/filename.yaml # encrypts the file
 sops -d secrets/filename.yaml # decrypts the file
 ```
 
-This assumes a fitting sops key is available in the `~/.config/sops/` directory.
-After changing recipients in `.sops.yaml`, run `sops updatekeys secrets/<file>.yaml` to re-encrypt the data key.
+This assumes a fitting sops key is available in the `~/.config/sops/` directory. The dev shell sets `SOPS_CONFIG` to
+`secrets/.sops.yaml`, because sops only searches the working directory and its parents for its config.
+Outside the dev shell, run sops from within `secrets/`.
+After changing recipients in `secrets/.sops.yaml`, run `sops updatekeys secrets/<file>.yaml` to re-encrypt the data key.
+
+A change to a secret is two commits: one in `secrets/` (pushed to infra-nix-secrets), then one in this repository
+that records the new submodule commit (`git add secrets`).
+Clone this repository with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone.
 
 ## Passwords in general
 

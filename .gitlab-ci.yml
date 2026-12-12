@@ -2,6 +2,9 @@ stages: [check]
 check:
   stage: check
   image: nixpkgs/nix-flakes:latest
+  variables:
+    # secrets/ is the private infra-nix-secrets submodule. The job token needs access to it.
+    GIT_SUBMODULE_STRATEGY: recursive
   script:
     - nix flake check
   rules:
