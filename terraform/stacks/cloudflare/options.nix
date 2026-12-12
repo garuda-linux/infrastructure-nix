@@ -58,6 +58,31 @@ let
   };
   names = withDefault (types.listOf types.str) [ ];
 
+  rules = withDefault (types.nullOr (types.listOf tf.freeform)) null;
+
+  customDomain = types.submodule {
+    options = {
+      enabled = withDefault types.bool true;
+      min_tls = withDefault (types.nullOr types.str) null;
+    };
+  };
+
+  bucket = types.submodule {
+    options = {
+      inherit adopt;
+
+      location = withDefault (types.nullOr types.str) null;
+      jurisdiction = text "default";
+      storage_class = text "Standard";
+
+      cors = rules;
+      lifecycle = rules;
+      r2_dev = withDefault (types.nullOr types.bool) null;
+
+      domains = keyed customDomain "Custom domains of the bucket by domain name, in the zone the name ends with.";
+    };
+  };
+
   # Permission groups by name, as the dashboard shows them.
   token = types.submodule {
     options = {
@@ -72,5 +97,6 @@ in
     zones = keyed zone "Cloudflare zones by name.";
     account_id = mkOption { type = types.str; };
     tokens = keyed token "Account API tokens by name, replaced every 60 days.";
+    buckets = keyed bucket "R2 buckets by name.";
   };
 }

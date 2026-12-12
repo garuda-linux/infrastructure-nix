@@ -44,6 +44,9 @@ two admins.
 `cloudflare.zones.<zone>` holds `zone_id`, `records` and `rulesets`. Records are keyed `"<name> <type>"`, with a third
 word when name and type repeat, for example `"garudalinux.org TXT spf"`. Rulesets are keyed by phase.
 
+`cloudflare.buckets` in `data/r2.nix` holds the R2 buckets with their lifecycle rules, CORS rules, `r2.dev` access and
+custom domains. A setting left at `null` stays unmanaged. Buckets have `prevent_destroy`.
+
 `cloudflare.tokens` in `data/tokens.nix` holds the account API tokens the hosts use: ACME DNS, cache purge, the
 exporter and R2. A token is replaced by the first apply 60 days after its creation and expires after 90 days, so
 apply at least once a month. If no apply runs for 90 days, the hosts fail their Cloudflare calls until the next apply

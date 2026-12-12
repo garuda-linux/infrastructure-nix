@@ -12,6 +12,8 @@ in
   cloudflare.zones = {
     "garudalinux.org" = {
       account_id = "1fae6a8cd7a6c4203a7dec6dfa49bbfd";
+
+      # arch and r2 have no record here: the R2 custom domains in data/r2.nix create and own their CNAMEs.
       records = {
         "_atproto.garudalinux.org TXT" = {
           comment = "Bluesky verification for @garudalinux.org";
@@ -26,10 +28,6 @@ in
         };
         "aerialis.garudalinux.org A" = {
           content = "157.180.57.100";
-        };
-        "arch.garudalinux.org CNAME" = {
-          content = "public.r2.dev";
-          proxied = true;
         };
         "bin.garudalinux.org CNAME" = aerialis;
         "bitwarden.garudalinux.org CNAME" = aerialis;
@@ -99,10 +97,6 @@ in
           proxied = true;
         };
         "openqa.garudalinux.org CNAME" = aerialis;
-        "r2.garudalinux.org CNAME" = {
-          content = "public.r2.dev";
-          proxied = true;
-        };
         "search.garudalinux.org CNAME" = tunnel;
         "searx.garudalinux.org CNAME" = tunnel;
         "social-video.garudalinux.org CNAME" = {
