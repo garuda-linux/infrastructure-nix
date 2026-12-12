@@ -176,6 +176,9 @@ in
           needsDocker = true;
           needsKvm = true;
 
+          # QEMU of the openQA encrypted scenario of image-builder renders virgl on the iGPU
+          needsGpu = true;
+
           # The Lima and VM disk step of image-builder mounts loop partitions
           needsLoopPartitions = true;
 

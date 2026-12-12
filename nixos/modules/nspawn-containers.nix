@@ -51,6 +51,11 @@ let
       type = lib.types.bool;
       default = false;
     };
+    needsGpu = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Pass the DRM devices of the host (/dev/dri) into the container, for example for QEMU with virgl.";
+    };
     needsLoopPartitions = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -144,6 +149,12 @@ in
                 modifier = "rwm";
               }
             ])
+            ++ (lib.lists.optionals cont.needsGpu [
+              {
+                node = "char-drm";
+                modifier = "rwm";
+              }
+            ])
             ++ (lib.lists.optionals cont.needsLoopPartitions [
               {
                 node = "block-blkext";
@@ -193,6 +204,12 @@ in
               "dev-kvm" = {
                 hostPath = "/dev/kvm";
                 mountPoint = "/dev/kvm";
+              };
+            })
+            ++ (lib.lists.optional cont.needsGpu {
+              "dev-dri" = {
+                hostPath = "/dev/dri";
+                mountPoint = "/dev/dri";
               };
             })
             ++ (lib.lists.optional cont.needsDocker {
