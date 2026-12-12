@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-89314bef.js";
+            window.path_to_searchindex_js = "../searchindex-b0b00ad6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9ef837c1.js"></script>
+        <script src="../toc-b88a1b18.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -220,7 +220,7 @@ containers on their own Tailnet IP (<code>garuda-lib.mkRemoteHostTunnels</code>)
 <ul>
 <li>each container’s node_exporter is proxied on <code>31000 + last octet of the container IP</code> (<code>nodeProxies</code>), scraped
 by the <code>node-&lt;host&gt;-containers</code> job</li>
-<li>hope’s GitLab runner metrics are proxied on 39252, stormwing’s web-front cloudflared metrics on 32041
+<li>the GitLab runner metrics of hope and stormwing are proxied on 39252, stormwing’s web-front cloudflared metrics on 32041
 (<code>serviceProxies</code>)</li>
 <li>container logs are shipped to the bridge address and relayed by the <code>loki-relay</code> unit to <code>aerialis:3030</code>, where
 <code>loki-tailnet-proxy</code> forwards them into the monitoring container</li>

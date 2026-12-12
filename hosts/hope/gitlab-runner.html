@@ -36,10 +36,10 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-89314bef.js";
+            window.path_to_searchindex_js = "../../searchindex-b0b00ad6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-9ef837c1.js"></script>
+        <script src="../../toc-b88a1b18.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -186,23 +186,22 @@ same paths again.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Runner</th><th>Tag</th><th>Mode</th></tr>
+<tr><th>Runner</th><th>Tags</th><th>Mode</th></tr>
 </thead>
 <tbody>
-<tr><td><code>hope-nix-caching</code></td><td><code>nix</code>, untagged</td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
-<tr><td><code>hope-nix-privileged</code></td><td><code>nix-privileged</code></td><td>Privileged, no user namespace remapping (<code>--docker-userns host</code>), with <code>/dev/kvm</code>. Jobs run as root.</td></tr>
+<tr><td><code>hope-nix-caching</code></td><td><code>nix</code></td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
+<tr><td><code>hope-nix-privileged</code></td><td><code>nix-privileged</code></td><td>Privileged, no user namespace remapping (<code>--docker-userns host</code>), with <code>/dev/kvm</code>. Jobs run as root. Protected.</td></tr>
 <tr><td><code>hope-chaotic</code></td><td>none (untagged)</td><td>Unprivileged plain Docker with <code>userns-remap</code>, no Nix store. Runs the CI of <code>chaotic-aur/pkgbuilds</code>.</td></tr>
 </tbody>
 </table>
 </div>
-<p><code>hope-nix-privileged</code> only takes jobs with the tag <code>nix-privileged</code>. <code>hope-nix-caching</code> takes jobs with the tag <code>nix</code>
-and the untagged jobs of the <code>garuda-linux</code> group, which ran on the docker runners of stormwing before. Its pre-build
-script installs Nix, git and cacert into every job container. <code>hope-chaotic</code> takes the untagged jobs of
-<code>chaotic-aur/pkgbuilds</code>. Tags and “Run untagged jobs” are set in GitLab, not in this repository: on for
-<code>hope-nix-caching</code> and <code>hope-chaotic</code>, off for <code>hope-nix-privileged</code>.</p>
+<p>The runners of the <code>garuda-linux</code> group are managed in <code>terraform/stacks/gitlab/data/runners.nix</code> (see
+<a href="../../services/terraform.html">Terraform</a>), including their tags and access level. <code>hope-chaotic</code> belongs to the
+<code>chaotic-aur</code> group and is registered by hand. Each runner reads its token from <code>gitlab-runner/runners/&lt;name&gt;</code>
+in <code>secrets/hope.yaml</code>.</p>
+<p>The pre-build script of the Nix runners installs Nix, git and cacert into every job container.</p>
 <h2 id="nix-expression"><a class="header" href="#nix-expression">Nix expression</a></h2>
 <pre><code class="language-nix">{
-  config,
   garuda-lib,
   sources,
   ...
@@ -218,21 +217,13 @@ script installs Nix, git and cacert into every job container. <code>hope-chaotic
     ];
   };
 
-  networking.firewall.interfaces."eth0".allowedTCPPorts = [ 9252 ];
-
   services.garuda-gitlab-runner = {
     enable = true;
     runners = {
-      hope-nix-caching = {
-        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-nix-caching".path;
-        nix-caching.enable = true;
-      };
+      hope-nix-caching.nix-caching.enable = true;
 
-      # Privileged and root (no userns remap), with /dev/kvm.
-      # Set to "protected" in GitLab, so only main branch jobs reach it.
+      # Privileged and root (no userns remap), with /dev/kvm, so protected in data/runners.nix.
       hope-nix-privileged = {
-        authenticationTokenConfigFile =
-          config.sops.secrets."gitlab-runner/runners/hope-nix-privileged".path;
         nix-privileged.enable = true;
         kvm.enable = true;
         # The ISO jobs of image-builder write to /data/iso/image-builder on the host
@@ -241,18 +232,10 @@ script installs Nix, git and cacert into every job container. <code>hope-chaotic
         dockerCacheVolume = "/srv/gitlab-runner/cache:/cache";
       };
 
-      hope-chaotic = {
-        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-chaotic".path;
-      };
+      hope-chaotic = { };
     };
     volumeCleanup.enable = true;
   };
-
-  sops.secrets = garuda-lib.mkSecrets [
-    "gitlab-runner/runners/hope-nix-caching"
-    "gitlab-runner/runners/hope-nix-privileged"
-    "gitlab-runner/runners/hope-chaotic"
-  ];
 
   system.stateVersion = "26.11";
 }

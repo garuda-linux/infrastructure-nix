@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-89314bef.js";
+            window.path_to_searchindex_js = "searchindex-b0b00ad6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9ef837c1.js"></script>
+        <script src="toc-b88a1b18.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -187,7 +187,6 @@
 │   ├── docker
 │   │   └── configs
 │   ├── docker-proxied
-│   ├── firedragon-runner
 │   ├── github-runner
 │   ├── mastodon
 │   └── openqa
@@ -234,14 +233,15 @@ with image and ports</li>
 <p>Secrets are managed via the sops-nix module, which allows us to encrypt sensitive files and supply them in an encrypted way to our hosts.
 They will then be decrypted at runtime by using the hosts ed25519 SSH host key.
 This is done by using the <code>sops</code> tool, which encrypts files using a key stored in the <code>~/.config/sops/</code> directory.
-The encrypted files live in the <code>secrets</code> directory of this repository, recipients are configured in <code>.sops.yaml</code>:</p>
+The encrypted files live in the private repository <a href="https://gitlab.com/garuda-linux/infra-nix-secrets">infra-nix-secrets</a>,
+which is checked out as the git submodule <code>secrets</code>. Recipients are configured in <code>secrets/.sops.yaml</code>:</p>
 <ul>
 <li><code>secrets/&lt;host&gt;.yaml</code> holds the secrets of one host and its containers, and is only decryptable by that host (and the admins).
 It is the default <code>sopsFile</code>, picked via the host name (or <code>garuda.motd.parentHost</code> inside containers).</li>
 <li><code>secrets/common.yaml</code> holds secrets needed on every host, like user password hashes. Secrets from it need
 <code>sopsFile = ../../secrets/common.yaml;</code> (relative to the module) in their <code>sops.secrets</code> declaration.</li>
 </ul>
-<p>A new host needs its age key (<code>ssh-to-age &lt; /etc/ssh/ssh_host_ed25519_key.pub</code>) in <code>.sops.yaml</code>, a creation rule for
+<p>A new host needs its age key (<code>ssh-to-age &lt; /etc/ssh/ssh_host_ed25519_key.pub</code>) in <code>secrets/.sops.yaml</code>, a creation rule for
 its own file, and an entry in the <code>common.yaml</code> rule.
 Only values are encrypted, so key names are visible to anyone with access to the repository.
 Every secret is consumed at runtime via <code>sops.secrets</code> or <code>sops.templates</code>, nothing secret may be evaluated into the Nix store.</p>
@@ -250,8 +250,13 @@ Every secret is consumed at runtime via <code>sops.secrets</code> or <code>sops.
 sops -e secrets/filename.yaml # encrypts the file
 sops -d secrets/filename.yaml # decrypts the file
 </code></pre>
-<p>This assumes a fitting sops key is available in the <code>~/.config/sops/</code> directory.
-After changing recipients in <code>.sops.yaml</code>, run <code>sops updatekeys secrets/&lt;file&gt;.yaml</code> to re-encrypt the data key.</p>
+<p>This assumes a fitting sops key is available in the <code>~/.config/sops/</code> directory. The dev shell sets <code>SOPS_CONFIG</code> to
+<code>secrets/.sops.yaml</code>, because sops only searches the working directory and its parents for its config.
+Outside the dev shell, run sops from within <code>secrets/</code>.
+After changing recipients in <code>secrets/.sops.yaml</code>, run <code>sops updatekeys secrets/&lt;file&gt;.yaml</code> to re-encrypt the data key.</p>
+<p>A change to a secret is two commits: one in <code>secrets/</code> (pushed to infra-nix-secrets), then one in this repository
+that records the new submodule commit (<code>git add secrets</code>).
+Clone this repository with <code>git clone --recurse-submodules</code>, or run <code>git submodule update --init</code> in an existing clone.</p>
 <h2 id="passwords-in-general"><a class="header" href="#passwords-in-general">Passwords in general</a></h2>
 <p>Our mission-critical passwords that maintainers and team members need to have access to are stored in our <a href="vault.garudalinux.org">Bitwarden instance</a>.
 After creating an account, maintainers need to be invited to the Garuda Linux organisation in order to access the stored credentials.</p>

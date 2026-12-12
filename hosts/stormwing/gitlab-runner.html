@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>firedragon-runner - Garuda&#x27;s infra documentation</title>
+        <title>gitlab-runner - Garuda&#x27;s infra documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -36,10 +36,10 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-89314bef.js";
+            window.path_to_searchindex_js = "../../searchindex-b0b00ad6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-9ef837c1.js"></script>
+        <script src="../../toc-b88a1b18.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -178,74 +178,60 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="firedragon-runner-stormwing"><a class="header" href="#firedragon-runner-stormwing">firedragon-runner (stormwing)</a></h1>
-<p>This container is a CI runner for building and testing the Firedragon browser in an isolated environment.
-It is separate from the other GitLab runner to ensure only one build runs at a time, while the others can run in parallel.</p>
+                        <h1 id="gitlab-runner-stormwing"><a class="header" href="#gitlab-runner-stormwing">gitlab-runner (stormwing)</a></h1>
+<p>This container runs the NixOS GitLab runners of the <code>garuda-linux/firedragon</code> group, which build the FireDragon
+browser.</p>
+<h2 id="runners"><a class="header" href="#runners">Runners</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Runner</th><th>Tags</th><th>Mode</th></tr>
+</thead>
+<tbody>
+<tr><td><code>stormwing-firedragon</code></td><td><code>firedragon</code>, <code>build</code></td><td>Unprivileged plain Docker with <code>userns-remap</code>, one job at a time.</td></tr>
+<tr><td><code>stormwing-firedragon-dind</code></td><td><code>firedragon</code>, <code>dind</code></td><td>Privileged Docker-in-Docker, no user namespace remapping (<code>--docker-userns host</code>). Jobs run as root. Protected.</td></tr>
+</tbody>
+</table>
+</div>
+<p>A FireDragon build takes one to two hours, so <code>stormwing-firedragon</code> runs one job at a time and the other builds of a
+pipeline wait in the queue.</p>
+<p>A job on <code>stormwing-firedragon-dind</code> must declare <code>services: [docker:dind]</code>. The runner sets <code>DOCKER_HOST</code> to
+<code>tcp://docker:2376</code> and adds the TLS variables, but the job has no host Docker socket, so without the service every
+<code>docker</code> command fails to connect. The runner is protected and only takes jobs on protected branches and tags. A
+pipeline on an unprotected tag stays pending at <code>make-image</code>.</p>
+<p>Both runners are managed in <code>terraform/stacks/gitlab/data/runners.nix</code> (see <a href="../../services/terraform.html">Terraform</a>)
+and read their tokens from <code>gitlab-runner/runners/&lt;name&gt;</code> in <code>secrets/stormwing.yaml</code>.</p>
+<p>The runner metrics are exposed on port <code>9252</code> and published on stormwing’s Tailnet IP for Prometheus (see
+<a href="../../services/monitoring.html">Monitoring</a>).</p>
 <h2 id="nix-expression"><a class="header" href="#nix-expression">Nix expression</a></h2>
 <pre><code class="language-nix">{
   garuda-lib,
-  inputs,
-  keys,
+  sources,
   ...
 }:
 {
-  # No default modules, untrusted container!
-  imports = [
-    inputs.nix-topology.nixosModules.default
-    inputs.sops-nix.nixosModules.sops
-    ../../modules/garuda-lib.nix
-    ../../modules/hardening.nix
-    ../../modules/motd.nix
-    ../../modules/topology.nix
-    ../../services/compose-runner/compose-runner.nix
-    ../../services/mk.nix
-    ../../services/monitoring
-  ];
+  imports = sources.defaultModules ++ [ ../../modules ];
 
-  inherit
-    (garuda-lib.mkUntrustedRunner {
-      host = "stormwing";
-      user = "stefan";
-      home = "/home/stefan";
-      key = keys.stefan;
-      units = [
-        "compose-runner-firedragon.service"
-        "docker.service"
-      ];
-      runners = {
-        firedragon-runner = {
-          source = ../../../compose/firedragon-runner;
-        };
-      };
-    })
-    garuda
-    nix
-    security
-    services
-    systemd
-    users
-    virtualisation
-    ;
+  garuda = garuda-lib.mkMonitoring {
+    host = "stormwing";
+    units = [
+      "docker.service"
+      "gitlab-runner.service"
+    ];
+  };
 
-  system.stateVersion = "25.05";
+  services.garuda-gitlab-runner = {
+    enable = true;
+    runners = {
+      # A FireDragon build takes one to two hours.
+      stormwing-firedragon.limit = 1;
+      stormwing-firedragon-dind.dind.enable = true;
+    };
+    volumeCleanup.enable = true;
+  };
+
+  system.stateVersion = "26.11";
 }
-</code></pre>
-<h3 id="docker-containers"><a class="header" href="#docker-containers">Docker containers</a></h3>
-<pre><code class="language-yaml">services:
-  firedragon-runner:
-    image: gitlab/gitlab-runner:alpine
-    container_name: firedragon-runner
-    volumes:
-      - ./firedragon-runner:/etc/gitlab-runner
-      - /var/run/docker.sock:/var/run/docker.sock
-    restart: 'no'
-  firedragon-runner-dind:
-    image: gitlab/gitlab-runner:alpine
-    container_name: firedragon-runner-dind
-    volumes:
-      - ./firedragon-runner-dind:/etc/gitlab-runner
-      - /var/run/docker.sock:/var/run/docker.sock
-    restart: 'no'
 </code></pre>
 
                     </main>

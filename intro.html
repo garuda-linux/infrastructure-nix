@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-89314bef.js";
+            window.path_to_searchindex_js = "searchindex-b0b00ad6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9ef837c1.js"></script>
+        <script src="toc-b88a1b18.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -213,7 +213,8 @@ sh ./nix-install.sh install --diagnostic-endpoint=""
 nix-shell # Legacy, non-flakes way if flakes are not available for some reason
 </code></pre>
 <p>This also sets up pre-commit-hooks and lists the available commands, which can be executed by running them.
-The tools <code>colmena</code>, <code>dnscontrol</code>, <code>git</code>, <code>prek</code> and <code>sops</code> are on the PATH as well.</p>
+The tools <code>colmena</code>, <code>git</code>, <code>opentofu</code>, <code>prek</code> and <code>sops</code> are on the PATH as well, together with the Terraform tools
+(<code>tf</code>, <code>tf-backup</code>, <code>tf-secrets</code>, <code>with-secrets</code>, <code>gl-avatars</code>, see <a href="./docs/src/services/terraform.html">Terraform</a>).</p>
 <pre><code class="language-shell">Welcome to Garuda's infra-nix shell ❄️
   deploy          Builds and switches the servers to the local configuration (args go to colmena apply, e.g. --on aerialis)
   clean           Runs the garbage collection on the servers

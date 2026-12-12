@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-89314bef.js";
+            window.path_to_searchindex_js = "../searchindex-b0b00ad6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9ef837c1.js"></script>
+        <script src="../toc-b88a1b18.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -183,7 +183,6 @@
 <h2 id="host-configuration"><a class="header" href="#host-configuration">Host configuration</a></h2>
 <pre><code class="language-nix">{
   garuda-lib,
-  lib,
   ...
 }:
 let
@@ -234,7 +233,7 @@ in
           "/data_1/persistent/var/lib/tailscale"
           "/data_1/containers/web-front/acme"
           "/data_2/containers/chaotic-v4/syncthing"
-          "/data_2/containers/firedragon-runner"
+          "/data_2/containers/gitlab-runner/gitlab-runner"
         ];
         excludePatterns = [
           # Syncthing 2.x index database, rebuilt by rescanning, only the config is needed
@@ -365,25 +364,22 @@ in
           ];
         };
 
-        firedragon-runner = {
+        gitlab-runner = {
           mounts = [
             {
-              name = "firedragon-runner";
-              hostPath = "/data_2/containers/firedragon-runner";
-              mountPoint = "/var/garuda/compose-runner/firedragon-runner";
+              name = "gitlab-runner";
+              hostPath = "/data_2/containers/gitlab-runner/gitlab-runner";
+              mountPoint = "/var/lib/private/gitlab-runner";
             }
           ];
           forwardPorts = [
             {
               containerPort = 22;
-              hostPort = 250;
+              hostPort = 260;
             }
           ];
-          nspawn = {
-            ephemeral = lib.mkForce true;
-          };
-          defaults = false;
           needsDocker = true;
+          writableApiVfs = true;
           cpuWeight = 10;
           ioWeight = 10;
         };
@@ -568,7 +564,7 @@ in
 <ul>
 <li><a href="arch-mirror.html">arch-mirror</a>: Mirrors the Arch Linux repositories and pushes them to Cloudflare R2.</li>
 <li><a href="chaotic-v4.html">chaotic-v4</a>: Main Chaotic-AUR builder and repository sync container.</li>
-<li><a href="firedragon-runner.html">firedragon-runner</a>: CI runner for building and testing the Firedragon browser.</li>
+<li><a href="gitlab-runner.html">gitlab-runner</a>: GitLab CI runners for the FireDragon builds.</li>
 <li><a href="iso-runner.html">iso-runner</a>: Dedicated builder for Garuda Linux ISO images.</li>
 <li><a href="web-front.html">web-front</a>: Reverse proxy and web frontend for services running on stormwing.</li>
 </ul>

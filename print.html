@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-89314bef.js";
+            window.path_to_searchindex_js = "searchindex-b0b00ad6.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9ef837c1.js"></script>
+        <script src="toc-b88a1b18.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,7 +214,8 @@ sh ./nix-install.sh install --diagnostic-endpoint=""
 nix-shell # Legacy, non-flakes way if flakes are not available for some reason
 </code></pre>
 <p>This also sets up pre-commit-hooks and lists the available commands, which can be executed by running them.
-The tools <code>colmena</code>, <code>dnscontrol</code>, <code>git</code>, <code>prek</code> and <code>sops</code> are on the PATH as well.</p>
+The tools <code>colmena</code>, <code>git</code>, <code>opentofu</code>, <code>prek</code> and <code>sops</code> are on the PATH as well, together with the Terraform tools
+(<code>tf</code>, <code>tf-backup</code>, <code>tf-secrets</code>, <code>with-secrets</code>, <code>gl-avatars</code>, see <a href="docs/src/services/terraform.html">Terraform</a>).</p>
 <pre><code class="language-shell">Welcome to Garuda's infra-nix shell ❄️
   deploy          Builds and switches the servers to the local configuration (args go to colmena apply, e.g. --on aerialis)
   clean           Runs the garbage collection on the servers
@@ -234,7 +235,6 @@ The tools <code>colmena</code>, <code>dnscontrol</code>, <code>git</code>, <code
 │   ├── docker
 │   │   └── configs
 │   ├── docker-proxied
-│   ├── firedragon-runner
 │   ├── github-runner
 │   ├── mastodon
 │   └── openqa
@@ -281,14 +281,15 @@ with image and ports</li>
 <p>Secrets are managed via the sops-nix module, which allows us to encrypt sensitive files and supply them in an encrypted way to our hosts.
 They will then be decrypted at runtime by using the hosts ed25519 SSH host key.
 This is done by using the <code>sops</code> tool, which encrypts files using a key stored in the <code>~/.config/sops/</code> directory.
-The encrypted files live in the <code>secrets</code> directory of this repository, recipients are configured in <code>.sops.yaml</code>:</p>
+The encrypted files live in the private repository <a href="https://gitlab.com/garuda-linux/infra-nix-secrets">infra-nix-secrets</a>,
+which is checked out as the git submodule <code>secrets</code>. Recipients are configured in <code>secrets/.sops.yaml</code>:</p>
 <ul>
 <li><code>secrets/&lt;host&gt;.yaml</code> holds the secrets of one host and its containers, and is only decryptable by that host (and the admins).
 It is the default <code>sopsFile</code>, picked via the host name (or <code>garuda.motd.parentHost</code> inside containers).</li>
 <li><code>secrets/common.yaml</code> holds secrets needed on every host, like user password hashes. Secrets from it need
 <code>sopsFile = ../../secrets/common.yaml;</code> (relative to the module) in their <code>sops.secrets</code> declaration.</li>
 </ul>
-<p>A new host needs its age key (<code>ssh-to-age &lt; /etc/ssh/ssh_host_ed25519_key.pub</code>) in <code>.sops.yaml</code>, a creation rule for
+<p>A new host needs its age key (<code>ssh-to-age &lt; /etc/ssh/ssh_host_ed25519_key.pub</code>) in <code>secrets/.sops.yaml</code>, a creation rule for
 its own file, and an entry in the <code>common.yaml</code> rule.
 Only values are encrypted, so key names are visible to anyone with access to the repository.
 Every secret is consumed at runtime via <code>sops.secrets</code> or <code>sops.templates</code>, nothing secret may be evaluated into the Nix store.</p>
@@ -297,8 +298,13 @@ Every secret is consumed at runtime via <code>sops.secrets</code> or <code>sops.
 sops -e secrets/filename.yaml # encrypts the file
 sops -d secrets/filename.yaml # decrypts the file
 </code></pre>
-<p>This assumes a fitting sops key is available in the <code>~/.config/sops/</code> directory.
-After changing recipients in <code>.sops.yaml</code>, run <code>sops updatekeys secrets/&lt;file&gt;.yaml</code> to re-encrypt the data key.</p>
+<p>This assumes a fitting sops key is available in the <code>~/.config/sops/</code> directory. The dev shell sets <code>SOPS_CONFIG</code> to
+<code>secrets/.sops.yaml</code>, because sops only searches the working directory and its parents for its config.
+Outside the dev shell, run sops from within <code>secrets/</code>.
+After changing recipients in <code>secrets/.sops.yaml</code>, run <code>sops updatekeys secrets/&lt;file&gt;.yaml</code> to re-encrypt the data key.</p>
+<p>A change to a secret is two commits: one in <code>secrets/</code> (pushed to infra-nix-secrets), then one in this repository
+that records the new submodule commit (<code>git add secrets</code>).
+Clone this repository with <code>git clone --recurse-submodules</code>, or run <code>git submodule update --init</code> in an existing clone.</p>
 <h2 id="passwords-in-general"><a class="header" href="#passwords-in-general">Passwords in general</a></h2>
 <p>Our mission-critical passwords that maintainers and team members need to have access to are stored in our <a href="vault.garudalinux.org">Bitwarden instance</a>.
 After creating an account, maintainers need to be invited to the Garuda Linux organisation in order to access the stored credentials.</p>
@@ -563,7 +569,7 @@ Configuration: <code>garuda.backup.borgmatic</code> in <code>nixos/hosts/&lt;hos
 </thead>
 <tbody>
 <tr><td>aerialis</td><td><code>./aerialis</code></td><td><code>/data_1/containers</code> (without <code>postgres/data</code>), <code>/data_1/persistent</code>, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, <code>pg_dumpall</code> of the postgres container</td></tr>
-<tr><td>stormwing</td><td><code>./stormwing</code></td><td><code>/data_1/persistent</code>, chaotic-v4 state, web-front certificates, firedragon-runner state</td></tr>
+<tr><td>stormwing</td><td><code>./stormwing</code></td><td><code>/data_1/persistent</code>, chaotic-v4 state, web-front certificates, gitlab-runner state</td></tr>
 <tr><td>hope</td><td><code>./hope</code></td><td><code>/data/persistent</code>, runner configs</td></tr>
 </tbody>
 </table>
@@ -1813,7 +1819,7 @@ in
       "chaotic.cx"
     ];
     enable = true;
-    enableManageSieve = true;
+    listeners.manageSieve.enable = true;
     fqdn = "mail.garudalinux.net";
     fullTextSearch = {
       enable = true;
@@ -1902,7 +1908,7 @@ in
     systemName = "Garuda Linux";
     # SMTP on port 587 is deprecated and disabled by default
     # Explicitly disable it to discourage misconfiguration
-    enableSubmission = false;
+    listeners.submission.enable = false;
   };
 
   # Fix dovecot errors caused by failed scudo allocations
@@ -1940,6 +1946,22 @@ in
   };
 
   networking.firewall.interfaces."eth0".allowedTCPPorts = [ mon.ports.dovecotMetrics ];
+
+  # DANE needs DNSSEC validation, and the rspamd DNS blocklists refuse queries from public resolvers.
+  services.unbound = {
+    enable = true;
+    settings = {
+      server.domain-insecure = [ "${mon.tailnetDomain}." ];
+      forward-zone = [
+        {
+          name = "${mon.tailnetDomain}.";
+          forward-addr = [ mon.bridge.address ];
+        }
+      ];
+    };
+  };
+  # The resolved stub does not validate DNSSEC, so unbound answers /etc/resolv.conf directly.
+  services.resolved.enable = lib.mkForce false;
 
   # Postmaster alias
   services.postfix.postmasterAlias = "root@garudalinux.org";
@@ -3283,7 +3305,6 @@ in
 <h2 id="host-configuration-1"><a class="header" href="#host-configuration-1">Host configuration</a></h2>
 <pre><code class="language-nix">{
   garuda-lib,
-  lib,
   ...
 }:
 let
@@ -3334,7 +3355,7 @@ in
           "/data_1/persistent/var/lib/tailscale"
           "/data_1/containers/web-front/acme"
           "/data_2/containers/chaotic-v4/syncthing"
-          "/data_2/containers/firedragon-runner"
+          "/data_2/containers/gitlab-runner/gitlab-runner"
         ];
         excludePatterns = [
           # Syncthing 2.x index database, rebuilt by rescanning, only the config is needed
@@ -3465,25 +3486,22 @@ in
           ];
         };
 
-        firedragon-runner = {
+        gitlab-runner = {
           mounts = [
             {
-              name = "firedragon-runner";
-              hostPath = "/data_2/containers/firedragon-runner";
-              mountPoint = "/var/garuda/compose-runner/firedragon-runner";
+              name = "gitlab-runner";
+              hostPath = "/data_2/containers/gitlab-runner/gitlab-runner";
+              mountPoint = "/var/lib/private/gitlab-runner";
             }
           ];
           forwardPorts = [
             {
               containerPort = 22;
-              hostPort = 250;
+              hostPort = 260;
             }
           ];
-          nspawn = {
-            ephemeral = lib.mkForce true;
-          };
-          defaults = false;
           needsDocker = true;
+          writableApiVfs = true;
           cpuWeight = 10;
           ioWeight = 10;
         };
@@ -3668,7 +3686,7 @@ in
 <ul>
 <li><a href="hosts/arch-mirror.html">arch-mirror</a>: Mirrors the Arch Linux repositories and pushes them to Cloudflare R2.</li>
 <li><a href="hosts/chaotic-v4.html">chaotic-v4</a>: Main Chaotic-AUR builder and repository sync container.</li>
-<li><a href="hosts/firedragon-runner.html">firedragon-runner</a>: CI runner for building and testing the Firedragon browser.</li>
+<li><a href="hosts/gitlab-runner.html">gitlab-runner</a>: GitLab CI runners for the FireDragon builds.</li>
 <li><a href="hosts/iso-runner.html">iso-runner</a>: Dedicated builder for Garuda Linux ISO images.</li>
 <li><a href="hosts/web-front.html">web-front</a>: Reverse proxy and web frontend for services running on stormwing.</li>
 </ul>
@@ -4054,25 +4072,22 @@ in
         xargs -rP 0 -I % ${pkgs.bash}/bin/bash -c 'upload "%"'
     '';
     serviceConfig = {
-      EnvironmentFile = config.sops.secrets."cloudflare/api_keys".path;
+      EnvironmentFile = config.sops.secrets."cloudflare/cache_purge_env".path;
       Restart = "always";
       WorkingDirectory = "/srv/http";
     };
   };
 
-  sops.secrets =
-    garuda-lib.mkSecrets [
-      "cloudflare/r2_rclone"
-      "compose/chaotic-v4"
-      "keypairs/syncthing/cert"
-      "keypairs/syncthing/private"
-      "syncthing/folder_chaotic_aur"
-      "syncthing/gui_password"
-      "syncthing/gui_user"
-    ]
-    // {
-      "cloudflare/api_keys".sopsFile = ../../../secrets/common.yaml;
-    };
+  sops.secrets = garuda-lib.mkSecrets [
+    "cloudflare/cache_purge_env"
+    "cloudflare/r2_rclone"
+    "compose/chaotic-v4"
+    "keypairs/syncthing/cert"
+    "keypairs/syncthing/private"
+    "syncthing/folder_chaotic_aur"
+    "syncthing/gui_password"
+    "syncthing/gui_user"
+  ];
 
   system.stateVersion = "25.05";
 }
@@ -4268,74 +4283,60 @@ in
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="firedragon-runner-stormwing"><a class="header" href="#firedragon-runner-stormwing">firedragon-runner (stormwing)</a></h1>
-<p>This container is a CI runner for building and testing the Firedragon browser in an isolated environment.
-It is separate from the other GitLab runner to ensure only one build runs at a time, while the others can run in parallel.</p>
+<h1 id="gitlab-runner-stormwing"><a class="header" href="#gitlab-runner-stormwing">gitlab-runner (stormwing)</a></h1>
+<p>This container runs the NixOS GitLab runners of the <code>garuda-linux/firedragon</code> group, which build the FireDragon
+browser.</p>
+<h2 id="runners"><a class="header" href="#runners">Runners</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Runner</th><th>Tags</th><th>Mode</th></tr>
+</thead>
+<tbody>
+<tr><td><code>stormwing-firedragon</code></td><td><code>firedragon</code>, <code>build</code></td><td>Unprivileged plain Docker with <code>userns-remap</code>, one job at a time.</td></tr>
+<tr><td><code>stormwing-firedragon-dind</code></td><td><code>firedragon</code>, <code>dind</code></td><td>Privileged Docker-in-Docker, no user namespace remapping (<code>--docker-userns host</code>). Jobs run as root. Protected.</td></tr>
+</tbody>
+</table>
+</div>
+<p>A FireDragon build takes one to two hours, so <code>stormwing-firedragon</code> runs one job at a time and the other builds of a
+pipeline wait in the queue.</p>
+<p>A job on <code>stormwing-firedragon-dind</code> must declare <code>services: [docker:dind]</code>. The runner sets <code>DOCKER_HOST</code> to
+<code>tcp://docker:2376</code> and adds the TLS variables, but the job has no host Docker socket, so without the service every
+<code>docker</code> command fails to connect. The runner is protected and only takes jobs on protected branches and tags. A
+pipeline on an unprotected tag stays pending at <code>make-image</code>.</p>
+<p>Both runners are managed in <code>terraform/stacks/gitlab/data/runners.nix</code> (see <a href="#terraform">Terraform</a>)
+and read their tokens from <code>gitlab-runner/runners/&lt;name&gt;</code> in <code>secrets/stormwing.yaml</code>.</p>
+<p>The runner metrics are exposed on port <code>9252</code> and published on stormwing’s Tailnet IP for Prometheus (see
+<a href="#monitoring-1">Monitoring</a>).</p>
 <h2 id="nix-expression-13"><a class="header" href="#nix-expression-13">Nix expression</a></h2>
 <pre><code class="language-nix">{
   garuda-lib,
-  inputs,
-  keys,
+  sources,
   ...
 }:
 {
-  # No default modules, untrusted container!
-  imports = [
-    inputs.nix-topology.nixosModules.default
-    inputs.sops-nix.nixosModules.sops
-    ../../modules/garuda-lib.nix
-    ../../modules/hardening.nix
-    ../../modules/motd.nix
-    ../../modules/topology.nix
-    ../../services/compose-runner/compose-runner.nix
-    ../../services/mk.nix
-    ../../services/monitoring
-  ];
+  imports = sources.defaultModules ++ [ ../../modules ];
 
-  inherit
-    (garuda-lib.mkUntrustedRunner {
-      host = "stormwing";
-      user = "stefan";
-      home = "/home/stefan";
-      key = keys.stefan;
-      units = [
-        "compose-runner-firedragon.service"
-        "docker.service"
-      ];
-      runners = {
-        firedragon-runner = {
-          source = ../../../compose/firedragon-runner;
-        };
-      };
-    })
-    garuda
-    nix
-    security
-    services
-    systemd
-    users
-    virtualisation
-    ;
+  garuda = garuda-lib.mkMonitoring {
+    host = "stormwing";
+    units = [
+      "docker.service"
+      "gitlab-runner.service"
+    ];
+  };
 
-  system.stateVersion = "25.05";
+  services.garuda-gitlab-runner = {
+    enable = true;
+    runners = {
+      # A FireDragon build takes one to two hours.
+      stormwing-firedragon.limit = 1;
+      stormwing-firedragon-dind.dind.enable = true;
+    };
+    volumeCleanup.enable = true;
+  };
+
+  system.stateVersion = "26.11";
 }
-</code></pre>
-<h3 id="docker-containers-5"><a class="header" href="#docker-containers-5">Docker containers</a></h3>
-<pre><code class="language-yaml">services:
-  firedragon-runner:
-    image: gitlab/gitlab-runner:alpine
-    container_name: firedragon-runner
-    volumes:
-      - ./firedragon-runner:/etc/gitlab-runner
-      - /var/run/docker.sock:/var/run/docker.sock
-    restart: 'no'
-  firedragon-runner-dind:
-    image: gitlab/gitlab-runner:alpine
-    container_name: firedragon-runner-dind
-    volumes:
-      - ./firedragon-runner-dind:/etc/gitlab-runner
-      - /var/run/docker.sock:/var/run/docker.sock
-    restart: 'no'
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="iso-runner-stormwing"><a class="header" href="#iso-runner-stormwing">iso-runner (stormwing)</a></h1>
@@ -4817,7 +4818,7 @@ gets a fresh runner (<code>EPHEMERAL: true</code>).</p>
   system.stateVersion = "26.11";
 }
 </code></pre>
-<h3 id="docker-containers-6"><a class="header" href="#docker-containers-6">Docker containers</a></h3>
+<h3 id="docker-containers-5"><a class="header" href="#docker-containers-5">Docker containers</a></h3>
 <pre><code class="language-yaml">services:
   github-runner:
     image: myoung34/github-runner:latest
@@ -4839,27 +4840,26 @@ gets a fresh runner (<code>EPHEMERAL: true</code>).</p>
 <p>This container runs the NixOS GitLab runners <code>hope-nix-caching</code>, <code>hope-nix-privileged</code> and <code>hope-chaotic</code>. The two
 Nix runners build through the nix-daemon of the container, so their jobs share one Nix store and do not download the
 same paths again.</p>
-<h2 id="runners"><a class="header" href="#runners">Runners</a></h2>
+<h2 id="runners-1"><a class="header" href="#runners-1">Runners</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Runner</th><th>Tag</th><th>Mode</th></tr>
+<tr><th>Runner</th><th>Tags</th><th>Mode</th></tr>
 </thead>
 <tbody>
-<tr><td><code>hope-nix-caching</code></td><td><code>nix</code>, untagged</td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
-<tr><td><code>hope-nix-privileged</code></td><td><code>nix-privileged</code></td><td>Privileged, no user namespace remapping (<code>--docker-userns host</code>), with <code>/dev/kvm</code>. Jobs run as root.</td></tr>
+<tr><td><code>hope-nix-caching</code></td><td><code>nix</code></td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
+<tr><td><code>hope-nix-privileged</code></td><td><code>nix-privileged</code></td><td>Privileged, no user namespace remapping (<code>--docker-userns host</code>), with <code>/dev/kvm</code>. Jobs run as root. Protected.</td></tr>
 <tr><td><code>hope-chaotic</code></td><td>none (untagged)</td><td>Unprivileged plain Docker with <code>userns-remap</code>, no Nix store. Runs the CI of <code>chaotic-aur/pkgbuilds</code>.</td></tr>
 </tbody>
 </table>
 </div>
-<p><code>hope-nix-privileged</code> only takes jobs with the tag <code>nix-privileged</code>. <code>hope-nix-caching</code> takes jobs with the tag <code>nix</code>
-and the untagged jobs of the <code>garuda-linux</code> group, which ran on the docker runners of stormwing before. Its pre-build
-script installs Nix, git and cacert into every job container. <code>hope-chaotic</code> takes the untagged jobs of
-<code>chaotic-aur/pkgbuilds</code>. Tags and “Run untagged jobs” are set in GitLab, not in this repository: on for
-<code>hope-nix-caching</code> and <code>hope-chaotic</code>, off for <code>hope-nix-privileged</code>.</p>
+<p>The runners of the <code>garuda-linux</code> group are managed in <code>terraform/stacks/gitlab/data/runners.nix</code> (see
+<a href="#terraform">Terraform</a>), including their tags and access level. <code>hope-chaotic</code> belongs to the
+<code>chaotic-aur</code> group and is registered by hand. Each runner reads its token from <code>gitlab-runner/runners/&lt;name&gt;</code>
+in <code>secrets/hope.yaml</code>.</p>
+<p>The pre-build script of the Nix runners installs Nix, git and cacert into every job container.</p>
 <h2 id="nix-expression-17"><a class="header" href="#nix-expression-17">Nix expression</a></h2>
 <pre><code class="language-nix">{
-  config,
   garuda-lib,
   sources,
   ...
@@ -4875,21 +4875,13 @@ script installs Nix, git and cacert into every job container. <code>hope-chaotic
     ];
   };
 
-  networking.firewall.interfaces."eth0".allowedTCPPorts = [ 9252 ];
-
   services.garuda-gitlab-runner = {
     enable = true;
     runners = {
-      hope-nix-caching = {
-        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-nix-caching".path;
-        nix-caching.enable = true;
-      };
+      hope-nix-caching.nix-caching.enable = true;
 
-      # Privileged and root (no userns remap), with /dev/kvm.
-      # Set to "protected" in GitLab, so only main branch jobs reach it.
+      # Privileged and root (no userns remap), with /dev/kvm, so protected in data/runners.nix.
       hope-nix-privileged = {
-        authenticationTokenConfigFile =
-          config.sops.secrets."gitlab-runner/runners/hope-nix-privileged".path;
         nix-privileged.enable = true;
         kvm.enable = true;
         # The ISO jobs of image-builder write to /data/iso/image-builder on the host
@@ -4898,18 +4890,10 @@ script installs Nix, git and cacert into every job container. <code>hope-chaotic
         dockerCacheVolume = "/srv/gitlab-runner/cache:/cache";
       };
 
-      hope-chaotic = {
-        authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/runners/hope-chaotic".path;
-      };
+      hope-chaotic = { };
     };
     volumeCleanup.enable = true;
   };
-
-  sops.secrets = garuda-lib.mkSecrets [
-    "gitlab-runner/runners/hope-nix-caching"
-    "gitlab-runner/runners/hope-nix-privileged"
-    "gitlab-runner/runners/hope-chaotic"
-  ];
 
   system.stateVersion = "26.11";
 }
@@ -5717,7 +5701,7 @@ containers on their own Tailnet IP (<code>garuda-lib.mkRemoteHostTunnels</code>)
 <ul>
 <li>each container’s node_exporter is proxied on <code>31000 + last octet of the container IP</code> (<code>nodeProxies</code>), scraped
 by the <code>node-&lt;host&gt;-containers</code> job</li>
-<li>hope’s GitLab runner metrics are proxied on 39252, stormwing’s web-front cloudflared metrics on 32041
+<li>the GitLab runner metrics of hope and stormwing are proxied on 39252, stormwing’s web-front cloudflared metrics on 32041
 (<code>serviceProxies</code>)</li>
 <li>container logs are shipped to the bridge address and relayed by the <code>loki-relay</code> unit to <code>aerialis:3030</code>, where
 <code>loki-tailnet-proxy</code> forwards them into the monitoring container</li>
@@ -5830,6 +5814,158 @@ build and version information, which feeds the “Host fleet” panel, and is on
 	},
 }
 </code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="terraform"><a class="header" href="#terraform">Terraform</a></h1>
+<p>OpenTofu configuration of the GitHub organisation <a href="https://github.com/garuda-linux">garuda-linux</a>, the GitLab group
+<a href="https://gitlab.com/garuda-linux">garuda-linux</a> and the Cloudflare zones <code>garudalinux.com</code>, <code>garudalinux.net</code> and
+<code>garudalinux.org</code>. It is written in Nix and rendered to JSON with <a href="https://terranix.org">terranix</a>.</p>
+<h2 id="layout"><a class="header" href="#layout">Layout</a></h2>
+<pre><code class="language-text">terraform/stacks/&lt;stack&gt;/
+├── data/&lt;name&gt;.nix              # the stack's public data, one module per organisation, zone or group
+├── options.nix                  # option declarations for the data
+└── versions.tf                  # provider pins
+terraform/stacks/gitlab/avatars/ # service account avatars, see gl-avatars
+secrets/terraform/&lt;stack&gt;/&lt;name&gt;.nix  # the private part of each data file
+secrets/terraform-common.yaml    # sops: GitLab state credentials and state passphrase
+secrets/terraform-&lt;stack&gt;.yaml   # sops: the tokens of one stack
+</code></pre>
+<ul>
+<li>Each stack has its own GitLab-managed state <code>&lt;stack&gt;</code> in
+<a href="https://gitlab.com/garuda-linux/infra-nix/-/terraform">garuda-linux/infra-nix</a>.</li>
+<li>A resource is named after the object’s key, with every character outside <code>[A-Za-z0-9_]</code> replaced by <code>_</code>, for example
+<code>github_repository.garuda_linux_infra_nix</code>.</li>
+<li>An unknown option or a wrong type makes <code>nix build .#terraform-&lt;stack&gt;</code> fail. Arguments without an option are passed
+through unchecked, so a misspelled one only fails at <code>tofu validate</code>.</li>
+<li>A new data file must be added to the <code>imports</code> of its stack’s <code>default.nix</code>.</li>
+<li>infra-nix is public, so everything private goes into <code>secrets/terraform/&lt;stack&gt;/&lt;name&gt;.nix</code>: all Cloudflare rulesets,
+and GitHub repositories and GitLab groups and projects that are not public.</li>
+<li>Only objects in the data are managed. Objects created by hand are not reported.</li>
+</ul>
+<h3 id="stack-github"><a class="header" href="#stack-github">Stack github</a></h3>
+<ul>
+<li><code>github.orgs.&lt;org&gt;</code> holds <code>settings</code>, <code>members</code>, <code>teams</code> and <code>repositories</code>.</li>
+<li>Archived repositories are read-only, so only the repository resource itself is managed.</li>
+<li>Repositories and teams have <code>prevent_destroy</code>. Repositories also have <code>archive_on_destroy</code>.</li>
+<li>Rulesets are not managed.</li>
+</ul>
+<p>The build fails if a team member is not a member of the organisation, if a team repository is missing from
+<code>repositories</code>, if <code>allow_forking</code> is set on a repository that is not private, or if an organisation has fewer than
+two admins.</p>
+<h3 id="stack-cloudflare"><a class="header" href="#stack-cloudflare">Stack cloudflare</a></h3>
+<p><code>cloudflare.zones.&lt;zone&gt;</code> holds <code>zone_id</code>, <code>records</code> and <code>rulesets</code>. Records are keyed <code>"&lt;name&gt; &lt;type&gt;"</code>, with a third
+word when name and type repeat, for example <code>"garudalinux.org TXT spf"</code>. Rulesets are keyed by phase.</p>
+<p><code>cloudflare.tokens</code> in <code>data/tokens.nix</code> holds the account API tokens the hosts use: ACME DNS, cache purge, the
+exporter and R2. A token is replaced by the first apply 60 days after its creation and expires after 90 days, so
+apply at least once a month. If no apply runs for 90 days, the hosts fail their Cloudflare calls until the next apply
+and deploy.</p>
+<h3 id="generated-secrets"><a class="header" href="#generated-secrets">Generated secrets</a></h3>
+<p>After an apply that created or replaced a token, write the tokens into the sops files and deploy the hosts that read
+them:</p>
+<pre><code class="language-bash">tf-secrets cloudflare
+git -C secrets diff
+git -C secrets commit -am "chore: rotate cloudflare tokens"
+</code></pre>
+<p>The apply deletes the old token, so a host fails its Cloudflare calls until it is deployed.</p>
+<h3 id="stack-gitlab"><a class="header" href="#stack-gitlab">Stack gitlab</a></h3>
+<p><code>gitlab.groups</code> and <code>gitlab.projects</code> are keyed by full path. Groups and projects have <code>prevent_destroy</code> and, unless
+archived, <code>archive_on_destroy</code>.</p>
+<p>An archived project must plan no change, because GitLab rejects every update to it with 403. To edit one, unarchive
+it in the web interface first, then set <code>archived = false</code> in the data. The build fails if an archived project sets
+tokens, variables, schedules, hooks, tags or a job token allowlist.</p>
+<p><code>data/common.nix</code> holds the values shared by the public and the private data:</p>
+<ul>
+<li><code>group</code> and <code>project</code>: the common settings. An entry is <code>project // { ... }</code> and lists only what differs.</li>
+<li><code>members { owner = [ "login" ]; }</code>: adds the user id of each login. A new member needs its login and id in the map.</li>
+<li><code>branch</code>: a protected branch that maintainers merge and push to. <code>force</code>, <code>push</code> and <code>merge</code> change that.</li>
+<li>The push rule, the external wiki and the Telegram integration to <code>@garuda_updates</code>. The commit message rule accepts
+<code>&lt;type&gt;(&lt;scope&gt;)!: &lt;subject&gt;</code> with any scope without spaces, and <code>Merge ...</code> and <code>Revert "..."</code> subjects. A project
+without wiki or Telegram sets <code>external_wiki_url = null</code> or <code>telegram = null</code>.</li>
+</ul>
+<p>People get access through teams in <code>data/teams.nix</code>. Only the owners are direct members of <code>garuda-linux</code>. Each team
+is a private subgroup of <code>garuda-linux/teams</code>, shared to groups and projects with the highest role its members get
+there:</p>
+<pre><code class="language-nix">"garuda-linux/teams/firedragon" = {
+  members = [ "stefanwimmer128" ];
+  groups."garuda-linux/firedragon" = "owner";
+};
+</code></pre>
+<p>To give someone access, add their login to a team, and to the <code>members</code> map in <code>common.nix</code> if it is missing. The
+build fails if a share names an unknown or archived path, or if a team member is also a direct member of what the team
+is shared to.</p>
+<p><code>data/automation.nix</code> holds what CI and bots use:</p>
+<ul>
+<li><code>gitlab.service_accounts.&lt;username&gt;</code>: service accounts with their tokens. <code>garuda-linux-ci</code> holds one token per
+project for CI pushes and releases. Renovate and the scheduler have their own account.</li>
+<li><code>gitlab.teams.&lt;path&gt;.service_accounts</code>: gives service accounts their project access through a team, like people.</li>
+<li><code>variables.&lt;key&gt;</code> of a project: a CI/CD variable holding <code>token = "&lt;service account&gt;/&lt;token&gt;"</code>.</li>
+<li><code>schedules.&lt;description&gt;</code> of a project: a pipeline schedule, owned by the <code>gitlab.scheduler</code> account. Set its CI
+inputs in <code>inputs</code>, because an apply clears inputs missing from the data.</li>
+<li><code>protected_tags.&lt;pattern&gt;</code> and <code>job_token_allowlist</code> of a project.</li>
+</ul>
+<p>The <code>garuda-linux-tf</code> service account that Terraform runs as stays outside the data. It is a direct Owner of
+<code>garuda-linux</code>, and its token is <code>TF_VAR_gitlab_token</code> in <code>secrets/terraform-gitlab.yaml</code>. Managing it from the stack
+could demote or rotate the account the stack runs with.</p>
+<p><code>data/hooks.nix</code> holds the Transifex webhooks and the <code>garuda-linux-transifex</code> account that Transifex uses. The hooks
+of Cloudflare Pages, Weblate and devin.ai stay unmanaged.</p>
+<p>Every GitLab token is valid for 90 days and is replaced by the first apply in its last 30 days. A CI/CD variable gets
+the new value in the same apply. The Transifex token is not a CI/CD variable, so after it rotates, copy it from
+<code>tf gitlab output -json service_account_tokens</code> into the Transifex GitLab integration.</p>
+<p>After adding a service account or changing a picture in <code>avatars/</code>, run <code>gl-avatars</code>.</p>
+<p><code>data/runners.nix</code> holds the group runners with their host, group and tags. Set <code>protected</code> for a runner that may
+only take jobs on protected branches and tags. Runners never take untagged jobs.</p>
+<p>The apply creates the runner in GitLab, and <code>tf-secrets gitlab</code> writes its token to <code>gitlab-runner/runners/&lt;name&gt;</code> in
+<code>secrets/&lt;host&gt;.yaml</code>, where <code>services.garuda-gitlab-runner</code> reads it by default. The host picks up the token on its
+next deploy. The token only changes when the runner is replaced, for example after a change of its group. A new token
+restarts <code>gitlab-runner.service</code> and registers all runners of that host again. The old runner managers stay in GitLab
+until you delete them.</p>
+<h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
+<pre><code class="language-bash">nix develop
+tf &lt;stack&gt; init
+tf &lt;stack&gt; plan -out=tfplan
+tf &lt;stack&gt; apply tfplan
+</code></pre>
+<p><code>tf</code> runs <code>tofu</code> in <code>terraform/.build/&lt;stack&gt;</code> with the rendered stack and the keys of <code>secrets/terraform-common.yaml</code>
+and <code>secrets/terraform-&lt;stack&gt;.yaml</code> as environment variables. It refuses to run in the following cases:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Case</th><th>Override</th></tr>
+</thead>
+<tbody>
+<tr><td>Untracked files, or deleted files that are not staged, under <code>terraform/</code> or <code>secrets/terraform/</code></td><td>Stage the files</td></tr>
+<tr><td><code>apply</code> or <code>destroy</code> with uncommitted changes, or with a <code>HEAD</code> other than <code>origin/main</code></td><td><code>TF_ALLOW_DIRTY=1</code></td></tr>
+<tr><td>A repository, team, group or project of the last run’s config is missing from the new one</td><td><code>TF_ALLOW_REMOVE=1</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>To remove a repository, team, group or project on purpose, either remove it from the state first with
+<code>tf &lt;stack&gt; state rm &lt;address&gt;</code>, or let the plan destroy it. A destroyed repository or project is archived, not
+deleted.</p>
+<p>To review what a change does to the rendered config, run <code>scripts/terraform/config-diff.sh &lt;base-rev&gt;</code>. CI does not
+print the config, because the job logs are public.</p>
+<p>After a provider version bump, update the lock file for all platforms:</p>
+<pre><code class="language-bash">tf &lt;stack&gt; providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64
+</code></pre>
+<h2 id="state"><a class="header" href="#state">State</a></h2>
+<h3 id="backup"><a class="header" href="#backup">Backup</a></h3>
+<pre><code class="language-bash">tf-backup &lt;dir&gt;
+</code></pre>
+<p><code>tf-backup</code> writes <code>&lt;dir&gt;/&lt;stack&gt;-&lt;time&gt;.tfstate.sops</code> for every stack. Keep <code>&lt;dir&gt;</code> outside GitLab. To restore a
+backup:</p>
+<pre><code class="language-bash">sops decrypt --input-type json --output-type binary &lt;file&gt; | tf &lt;stack&gt; state push -
+</code></pre>
+<p>Without a backup, set <code>adopt = true</code> and the <code>id</code> on every object, so the next apply imports it. The plan must show
+imports only. Remove <code>adopt</code> and <code>id</code> again after the apply.</p>
+<h3 id="passphrase-rotation"><a class="header" href="#passphrase-rotation">Passphrase rotation</a></h3>
+<ol>
+<li>In <code>terraform/stacks/backend.nix</code>, add a second <code>key_provider.pbkdf2</code> and <code>method.aes_gcm</code> for the new passphrase.
+Point <code>state.method</code> and <code>plan.method</code> at the new method, and set <code>state.fallback.method</code> and <code>plan.fallback.method</code>
+to the old one. Add the new passphrase as a second variable and to <code>secrets/terraform-common.yaml</code>.</li>
+<li>Run <code>tf &lt;stack&gt; apply</code> for every stack. This rewrites each state with the new passphrase.</li>
+<li>Remove the old key provider, method, fallbacks, variable and secret.</li>
+</ol>
+<p><code>method</code> and <code>fallback.method</code> must stay plain strings such as <code>"method.aes_gcm.state"</code>. Otherwise <code>tofu</code> fails with
+<code>A single static variable reference is required</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="contributor-covenant-30-code-of-conduct"><a class="header" href="#contributor-covenant-30-code-of-conduct">Contributor Covenant 3.0 Code of Conduct</a></h1>
 <h2 id="our-pledge"><a class="header" href="#our-pledge">Our Pledge</a></h2>
