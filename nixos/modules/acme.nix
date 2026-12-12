@@ -48,11 +48,11 @@ in
         certDefinitions.${name}
         // {
           dnsProvider = "cloudflare";
-          environmentFile = config.sops.secrets."cloudflare/api_keys".path;
+          environmentFile = config.sops.secrets."cloudflare/acme_env".path;
         }
       );
     };
 
-    sops.secrets."cloudflare/api_keys".sopsFile = ../../secrets/common.yaml;
+    sops.secrets."cloudflare/acme_env".sopsFile = ../../secrets/common.yaml;
   };
 }

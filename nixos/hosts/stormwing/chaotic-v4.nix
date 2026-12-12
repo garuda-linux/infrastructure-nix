@@ -330,25 +330,22 @@ in
         xargs -rP 0 -I % ${pkgs.bash}/bin/bash -c 'upload "%"'
     '';
     serviceConfig = {
-      EnvironmentFile = config.sops.secrets."cloudflare/api_keys".path;
+      EnvironmentFile = config.sops.secrets."cloudflare/cache_purge_env".path;
       Restart = "always";
       WorkingDirectory = "/srv/http";
     };
   };
 
-  sops.secrets =
-    garuda-lib.mkSecrets [
-      "cloudflare/r2_rclone"
-      "compose/chaotic-v4"
-      "keypairs/syncthing/cert"
-      "keypairs/syncthing/private"
-      "syncthing/folder_chaotic_aur"
-      "syncthing/gui_password"
-      "syncthing/gui_user"
-    ]
-    // {
-      "cloudflare/api_keys".sopsFile = ../../../secrets/common.yaml;
-    };
+  sops.secrets = garuda-lib.mkSecrets [
+    "cloudflare/cache_purge_env"
+    "cloudflare/r2_rclone"
+    "compose/chaotic-v4"
+    "keypairs/syncthing/cert"
+    "keypairs/syncthing/private"
+    "syncthing/folder_chaotic_aur"
+    "syncthing/gui_password"
+    "syncthing/gui_user"
+  ];
 
   system.stateVersion = "25.05";
 }
