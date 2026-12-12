@@ -31,8 +31,8 @@ in
       backup.borgmatic = {
         enable = true;
         name = "stormwing";
-        user = "u342919";
-        host = "u342919.your-storagebox.de";
+        user = "u342919-sub1";
+        host = "u342919-sub1.your-storagebox.de";
         port = 23;
         label = "hetzner";
         sshKeySecret = "backup/ssh_stormwing";

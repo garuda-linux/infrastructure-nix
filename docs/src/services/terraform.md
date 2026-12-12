@@ -2,7 +2,7 @@
 
 OpenTofu configuration of the GitHub organisation [garuda-linux](https://github.com/garuda-linux), the GitLab group
 [garuda-linux](https://gitlab.com/garuda-linux) and the Cloudflare zones `garudalinux.com`, `garudalinux.net` and
-`garudalinux.org`. It is written in Nix and rendered to JSON with [terranix](https://terranix.org).
+`garudalinux.org`, and the Hetzner Storage Box. It is written in Nix and rendered to JSON with [terranix](https://terranix.org).
 
 ## Layout
 
@@ -51,6 +51,27 @@ custom domains. A setting left at `null` stays unmanaged. Buckets have `prevent_
 exporter and R2. A token is replaced by the first apply 60 days after its creation and expires after 90 days, so
 apply at least once a month. If no apply runs for 90 days, the hosts fail their Cloudflare calls until the next apply
 and deploy.
+
+### Stack hetzner
+
+`hetzner.storageBoxes.<name>` in `data/storage-boxes.nix` holds the Storage Boxes of the Hetzner project, with their
+access settings and snapshot plan. The provider talks to `api.hetzner.com`, not to the Cloud API, but takes the
+same project token, `TF_VAR_hcloud_token` in `secrets/terraform-hetzner.yaml`. The main account passwords are
+`TF_VAR_storage_box_passwords` in the same file, a JSON object by box name. Terraform sets the password on every
+apply that changes it.
+
+A box has `prevent_destroy` and `delete_protection`. Its `ssh_keys` are ignored, because the API cannot change them
+and the provider would replace the box, with all its data. Add keys to `.ssh/authorized_keys` on the box instead.
+
+`subaccounts.<host>` creates one subaccount per host, chrooted to `hosts/<host>`, so a host can only reach its own
+borgmatic repository. Its password is generated and only needed once, to upload the host's key:
+
+```bash
+tf hetzner output -json storage_box_subaccounts
+tf hetzner output -json storage_box_subaccount_passwords
+```
+
+The dedicated servers are managed in Robot, which the provider does not cover.
 
 ### Generated secrets
 
@@ -122,7 +143,7 @@ the new value in the same apply. The Transifex token is not a CI/CD variable, so
 After adding a service account or changing a picture in `avatars/`, run `gl-avatars`.
 
 `data/runners.nix` holds the group runners with their host, group and tags. Set `protected` for a runner that may
-only take jobs on protected branches and tags. Runners never take untagged jobs.
+only take jobs on protected branches and tags. Set `untagged` for a runner that also takes jobs without tags.
 
 The apply creates the runner in GitLab, and `tf-secrets gitlab` writes its token to `gitlab-runner/runners/<name>` in
 `secrets/<host>.yaml`, where `services.garuda-gitlab-runner` reads it by default. The host picks up the token on its

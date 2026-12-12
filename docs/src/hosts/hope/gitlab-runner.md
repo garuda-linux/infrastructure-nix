@@ -8,7 +8,7 @@ same paths again.
 
 | Runner                | Tags             | Mode                                                                                                                                                                         |
 | --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hope-nix-caching`    | `nix`            | Unprivileged. Docker remaps the job root to an unprivileged UID (`userns-remap = "dockremap"`), so jobs talk to the nix-daemon as untrusted users. No `/dev/kvm` in the job. |
+| `hope-nix-caching`    | `nix`, untagged  | Unprivileged. Docker remaps the job root to an unprivileged UID (`userns-remap = "dockremap"`), so jobs talk to the nix-daemon as untrusted users. No `/dev/kvm` in the job. |
 | `hope-nix-privileged` | `nix-privileged` | Privileged, no user namespace remapping (`--docker-userns host`), with `/dev/kvm`. Jobs run as root. Protected.                                                              |
 | `hope-chaotic`        | none (untagged)  | Unprivileged plain Docker with `userns-remap`, no Nix store. Runs the CI of `chaotic-aur/pkgbuilds`.                                                                         |
 

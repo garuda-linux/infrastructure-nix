@@ -16,14 +16,15 @@ For reinstalling the system disk of aerialis, follow the host rebuild steps firs
 
 ## What is backed up
 
-All hosts back up to the Hetzner storage box `u342919.your-storagebox.de` (port 23), each into its own repository.
+All hosts back up to the Hetzner Storage Box `u342919` (port 23). Each host logs in as its own subaccount, chrooted to
+`hosts/<host>` (see the Terraform stack `hetzner`), so it only reaches its own repository.
 Configuration: `garuda.backup.borgmatic` in `nixos/hosts/<host>.nix`, module `nixos/services/backup.nix`.
 
-| Host      | Repository    | Contents                                                                                                                                                                                                   |
-| --------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| aerialis  | `./aerialis`  | `/data_1/containers` (without `postgres/data`), `/data_1/persistent`, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, `pg_dumpall` of the postgres container |
-| stormwing | `./stormwing` | `/data_1/persistent`, chaotic-v4 state, web-front certificates, gitlab-runner state                                                                                                                        |
-| hope      | `./hope`      | `/data/persistent`, runner configs                                                                                                                                                                         |
+| Host      | Subaccount     | Repository                         | Contents                                                                                                                                                                                                   |
+| --------- | -------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| aerialis  | `u342919-sub2` | `./aerialis` (`hosts/aerialis/aerialis`)   | `/data_1/containers` (without `postgres/data`), `/data_1/persistent`, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, `pg_dumpall` of the postgres container |
+| stormwing | `u342919-sub1` | `./stormwing` (`hosts/stormwing/stormwing`) | `/data_1/persistent`, chaotic-v4 state, web-front certificates, gitlab-runner state                                                                                                                        |
+| hope      | `u342919-sub3` | `./hope` (`hosts/hope/hope`)           | `/data/persistent`, runner configs                                                                                                                                                                         |
 
 `/data_1/persistent` holds the SSH host keys (sops-nix decrypts with them), the Tailscale node state, `machine-id`,
 `vnstat`, the NixOS UID/GID map and the borgmatic check state. Left out are `/home` and the `chaotic-v4` dir.
@@ -45,7 +46,8 @@ Configuration: `garuda.backup.borgmatic` in `nixos/hosts/<host>.nix`, module `ni
 From a workstation with sops access (repo root):
 
 ```sh
-host=aerialis # or stormwing
+host=aerialis # or stormwing or hope
+sub=u342919-sub2 # the subaccount of $host, see the table above
 sops -d --extract '["backup"]["ssh_'$host'"]' secrets/$host.yaml > ssh_key
 sops -d --extract '["backup"]["repo_key"]' secrets/$host.yaml > repo_key
 scp ssh_key repo_key root@<server>:/root/
@@ -58,10 +60,10 @@ Run this from the rescue system or the freshly installed host, with the target f
 
 ```sh
 mkdir -p /root/.ssh
-echo '[u342919.your-storagebox.de]:23 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs' >> /root/.ssh/known_hosts
+echo "[$sub.your-storagebox.de]:23 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs" >> /root/.ssh/known_hosts
 export BORG_RSH="ssh -i /root/ssh_key -o IdentitiesOnly=yes"
 export BORG_PASSPHRASE="$(cat /root/repo_key)"
-export BORG_REPO=ssh://u342919@u342919.your-storagebox.de:23/./$host
+export BORG_REPO=ssh://$sub@$sub.your-storagebox.de:23/./$host
 
 borg list --last 3
 ARCHIVE=<archive name from the list>

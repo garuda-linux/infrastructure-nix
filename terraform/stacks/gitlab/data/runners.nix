@@ -4,6 +4,7 @@
       host = "hope";
       group = "garuda-linux";
       tags = [ "nix" ];
+      untagged = true;
     };
 
     hope-nix-privileged = {

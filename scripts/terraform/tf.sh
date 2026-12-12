@@ -46,7 +46,7 @@ if [ -e "$work_dir/config.tf.json" ] && [ -z "${TF_ALLOW_REMOVE:-}" ]; then
   removed="$(jq -rn --slurpfile old "$work_dir/config.tf.json" --slurpfile new "$config" '
     def protected:
       [.resource // {} | to_entries[]
-        | select(.key | IN("github_repository", "github_team", "gitlab_group", "gitlab_project"))
+        | select(.key | IN("github_repository", "github_team", "gitlab_group", "gitlab_project", "hcloud_storage_box"))
         | .key as $type | .value | keys[] | "\($type).\(.)"];
     ($old[0] | protected) - ($new[0] | protected) | .[]')"
   [ -z "$removed" ] || {

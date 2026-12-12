@@ -40,8 +40,8 @@ in
       backup.borgmatic = {
         enable = true;
         name = "hope";
-        user = "u342919";
-        host = "u342919.your-storagebox.de";
+        user = "u342919-sub3";
+        host = "u342919-sub3.your-storagebox.de";
         port = 23;
         label = "hetzner";
         sshKeySecret = "backup/ssh_hope";

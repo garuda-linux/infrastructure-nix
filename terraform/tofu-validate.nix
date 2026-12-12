@@ -12,6 +12,10 @@ let
     ];
     github = p: [ p.integrations_github ];
     gitlab = p: [ p.gitlabhq_gitlab ];
+    hetzner = p: [
+      p.hetznercloud_hcloud
+      p.hashicorp_random
+    ];
   };
 in
 runCommand "tofu-validate-${stack}"

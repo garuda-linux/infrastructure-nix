@@ -27,7 +27,7 @@ terraform-validate:
   extends: .on-main-and-mr
   parallel:
     matrix:
-      - STACK: [cloudflare, github, gitlab]
+      - STACK: [cloudflare, github, gitlab, hetzner]
   variables:
     TF_VAR_state_passphrase: validate-only-passphrase
   script:
