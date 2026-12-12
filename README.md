@@ -42,7 +42,8 @@ nix-shell # Legacy, non-flakes way if flakes are not available for some reason
 ```
 
 This also sets up pre-commit-hooks and lists the available commands, which can be executed by running them.
-The tools `colmena`, `dnscontrol`, `git`, `prek` and `sops` are on the PATH as well.
+The tools `colmena`, `git`, `opentofu`, `prek` and `sops` are on the PATH as well, together with the Terraform tools
+(`tf`, `tf-backup`, `tf-secrets`, `with-secrets`, `gl-avatars`, see [Terraform](./docs/src/services/terraform.md)).
 
 ```shell
 Welcome to Garuda's infra-nix shell ❄️

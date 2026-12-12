@@ -1,4 +1,3 @@
-*.d.ts
 .crates-lsp
 .direnv
 .envrc.local
@@ -6,3 +5,4 @@
 .pre-commit-config.yaml
 buildiso/**
 result/
+terraform/.build/

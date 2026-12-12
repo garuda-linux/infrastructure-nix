@@ -54,6 +54,7 @@
 - [Documentation](./websites/documentation.md)
 - [Monitoring](./services/monitoring.md)
 - [Tailscale](./services/tailscale.md)
+- [Terraform](./services/terraform.md)
 
 # Misc
 

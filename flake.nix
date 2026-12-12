@@ -49,6 +49,11 @@
     sops-nix.url = "github:Mic92/sops-nix";
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Terraform configurations written in Nix
+    terranix.url = "github:terranix/terranix";
+    terranix.inputs.flake-parts.follows = "flake-parts";
+    terranix.inputs.nixpkgs.follows = "nixpkgs";
+
     # Formatting
     treefmt-nix.url = "github:numtide/treefmt-nix";
     treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
@@ -111,6 +116,7 @@
       perSystem =
         {
           pkgs,
+          self',
           system,
           ...
         }:
@@ -242,12 +248,21 @@
 
               sharedPackages = [
                 pkgs.colmena
-                pkgs.dnscontrol
+                pkgs.opentofu
                 pkgs.git
                 pkgs.sops
               ]
               ++ commandPackages
-              ++ gcxPackages;
+              ++ gcxPackages
+              ++ builtins.attrValues {
+                inherit (self'.packages)
+                  gl-avatars
+                  tf
+                  tf-backup
+                  tf-secrets
+                  with-secrets
+                  ;
+              };
 
               env = ''
                 export LC_ALL="C.UTF-8"
@@ -262,7 +277,6 @@
                 packages = [ pkgs.prek ] ++ sharedPackages;
                 shellHook = ''
                   ${env}
-                  (cd dns && dnscontrol write-types &>/dev/null)
                   ${self.checks.${system}.pre-commit-check.shellHook}
                   printf "\033[1;35mWelcome to Garuda's infra-nix shell\033[0m ❄️\n"
                   ${commandList}
@@ -280,12 +294,6 @@
             };
 
           checks = {
-            dnscontrol = pkgs.runCommand "dnscontrol" { } ''
-              cd ${./dns}
-              ${pkgs.dnscontrol}/bin/dnscontrol check
-              touch $out
-            '';
-
             pre-commit-check = inputs.pre-commit-hooks.lib.${system}.run {
               package = pkgs.prek;
               excludes = [ "\\.svg$" ];
@@ -319,6 +327,7 @@
               shellcheck.enable = true;
               shfmt.enable = true;
               statix.enable = true;
+              terraform.enable = true;
             };
           };
         };
@@ -326,6 +335,7 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         ./nixos/flake-module.nix
+        ./terraform/flake-module.nix
         inputs.nix-topology.flakeModule
         inputs.pre-commit-hooks.flakeModule
         inputs.treefmt-nix.flakeModule

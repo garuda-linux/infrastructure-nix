@@ -1,0 +1,130 @@
+{ lib, tf, ... }:
+let
+  inherit (lib) mkOption types;
+  inherit (tf.options)
+    adopt
+    id
+    keyed
+    withDefault
+    ;
+
+  members = keyed (types.submodule {
+    freeformType = tf.freeform;
+    options = {
+      inherit adopt;
+      user_id = mkOption { type = types.int; };
+      access_level = mkOption {
+        type = types.enum [
+          "no one"
+          "minimal"
+          "guest"
+          "planner"
+          "reporter"
+          "developer"
+          "maintainer"
+          "owner"
+        ];
+      };
+    };
+  }) "Direct members by login.";
+
+  level = types.enum [
+    "guest"
+    "planner"
+    "reporter"
+    "developer"
+    "maintainer"
+    "owner"
+  ];
+
+  # Replaced 30 days before it expires, by the first apply in that window.
+  token = types.submodule {
+    options = {
+      scopes = mkOption { type = types.listOf types.str; };
+      access_level = withDefault level "maintainer";
+      description = withDefault types.str "";
+    };
+  };
+
+  variable = types.submodule {
+    freeformType = tf.freeform;
+    options = {
+      inherit adopt;
+      # An access token of the same project, or "<service account>/<token>".
+      token = mkOption { type = types.str; };
+      masked = withDefault types.bool true;
+      protected = withDefault types.bool true;
+      hidden = withDefault types.bool false;
+      raw = withDefault types.bool true;
+    };
+  };
+
+  serviceAccount = types.submodule {
+    options = {
+      name = mkOption { type = types.str; };
+      groups = withDefault (types.attrsOf level) { };
+      projects = withDefault (types.attrsOf level) { };
+      tokens = keyed token "Access tokens of the service account by name.";
+    };
+  };
+
+  protection = types.submodule {
+    freeformType = tf.freeform;
+    options = { inherit adopt; };
+  };
+
+  # Arguments without an option here are passed to gitlab_group as they are.
+  group = types.submodule (
+    { name, ... }:
+    {
+      freeformType = tf.freeform;
+      options = {
+        inherit adopt id members;
+        path = withDefault types.str (baseNameOf name);
+        # The full path of the parent group, for a subgroup.
+        parent = withDefault (types.nullOr types.str) null;
+      };
+    }
+  );
+
+  # Arguments without an option here are passed to gitlab_project as they are.
+  project = types.submodule (
+    { name, ... }:
+    {
+      freeformType = tf.freeform;
+      options = {
+        inherit adopt id members;
+        path = withDefault types.str (baseNameOf name);
+        # The full path of the group the project is in.
+        namespace = withDefault types.str (dirOf name);
+        protected_branches = keyed protection "gitlab_branch_protection arguments by branch.";
+        push_rules = withDefault (types.nullOr tf.freeform) null;
+        # Full paths of the projects whose CI job tokens may access this project.
+        job_token_allowlist = withDefault (types.nullOr (types.listOf types.str)) null;
+        protected_tags = keyed protection "gitlab_tag_protection arguments by tag pattern.";
+        access_tokens = keyed token "Project access tokens by name.";
+        variables = keyed variable "CI/CD variables by key, holding a token Terraform creates.";
+        schedules = keyed (types.submodule {
+          freeformType = tf.freeform;
+          options = { inherit adopt id; };
+        }) "Pipeline schedules by description, owned by the scheduler service account.";
+        hooks = keyed (types.submodule {
+          freeformType = tf.freeform;
+          options = { inherit adopt id; };
+        }) "gitlab_project_hook arguments by name.";
+        # gitlab_project_integration_telegram arguments, without the bot token.
+        telegram = withDefault (types.nullOr tf.freeform) null;
+        external_wiki_url = withDefault (types.nullOr types.str) null;
+      };
+    }
+  );
+in
+{
+  options.gitlab = {
+    groups = keyed group "GitLab groups by full path.";
+    projects = keyed project "GitLab projects by full path.";
+    service_accounts = keyed serviceAccount "Service accounts of the top-level group by username.";
+    # "<service account>/<token>" that creates and owns the pipeline schedules.
+    scheduler = withDefault (types.nullOr types.str) null;
+  };
+}

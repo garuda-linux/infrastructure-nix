@@ -1,12 +1,36 @@
 stages: [check]
-check:
-  stage: check
+
+default:
   image: nixpkgs/nix-flakes:latest
-  variables:
-    # secrets/ is the private infra-nix-secrets submodule. The job token needs access to it.
-    GIT_SUBMODULE_STRATEGY: recursive
-  script:
-    - nix flake check
+
+variables:
+  # secrets/ is the private infra-nix-secrets submodule. The job token needs access to it.
+  GIT_SUBMODULE_STRATEGY: recursive
+
+.on-main-and-mr:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
+check:
+  stage: check
+  extends: .on-main-and-mr
+  script:
+    - nix flake check
+
+# Unlike the flake check, which validates offline against the nixpkgs providers, this job
+# downloads the pinned providers and checks them against the lock file.
+terraform-validate:
+  stage: check
+  extends: .on-main-and-mr
+  parallel:
+    matrix:
+      - STACK: [cloudflare, github, gitlab]
+  variables:
+    TF_VAR_state_passphrase: validate-only-passphrase
+  script:
+    - mkdir work
+    - cp "$(nix build --no-link --print-out-paths ".#terraform-$STACK")" work/config.tf.json
+    - cp "terraform/stacks/$STACK/versions.tf" "terraform/stacks/$STACK/.terraform.lock.hcl" work/
+    - nix shell --inputs-from . nixpkgs#opentofu --command tofu -chdir=work init -backend=false -input=false -lockfile=readonly
+    - nix shell --inputs-from . nixpkgs#opentofu --command tofu -chdir=work validate
