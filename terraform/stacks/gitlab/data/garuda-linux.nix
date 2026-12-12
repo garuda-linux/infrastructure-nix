@@ -13,7 +13,6 @@ in
       garuda-linux = group // {
         allow_merge_on_skipped_pipeline = false;
         description = "Garuda Linux is a feature rich and easy to use Linux distribution.";
-        membership_lock = false;
         mentions_disabled = false;
         name = "Garuda Linux 🦅";
         only_allow_merge_if_all_discussions_are_resolved = false;
@@ -23,26 +22,15 @@ in
         project_creation_level = "maintainer";
         subgroup_creation_level = "owner";
         inherit (project) push_rules;
+
+        # Owners stay direct members, so a broken team share cannot lock everyone out.
         members = members {
-          developer = [ "temeraire-cx" ];
-          maintainer = [
-            "AnkurAlpha"
-            "BluishHumility"
-            "FGD-Garuda"
-            "PedroHLC"
-            "Technetium1"
-            "Yorper"
-            "dalto.8"
-            "f1l0"
-          ];
-          minimal = [ "jonathon" ];
           owner = [
             "JustTNE"
             "SGSm"
             "dal.delmonico"
             "dr460nf1r3"
           ];
-          reporter = [ "zoeruda" ];
         };
       };
       "garuda-linux/applications" = group // {
@@ -54,10 +42,6 @@ in
         description = "The new home of the FireDragon browser";
         name = "FireDragon";
         parent = "garuda-linux";
-        members = members {
-          maintainer = [ "stefanwimmer128" ];
-          owner = [ "dr460nf1r3" ];
-        };
       };
       "garuda-linux/themes-and-settings" = group // {
         description = "Contains theming and settings sources, as well as artwork";
@@ -342,7 +326,6 @@ in
           "ci"
           "firedragon"
         ];
-        members = members { maintainer = [ "stefanwimmer128" ]; };
         protected_branches = {
           main = branch { };
         };
@@ -399,7 +382,6 @@ in
           commit_message_regex = "^((Merge .*)|(Revert \".*\")|(feat|fix|chore|docs|refactor|test|build|perf|ci|style|release|revert)(\\([a-z0-9._/\\-@]+\\))?!?:\\s.+)$";
           prevent_secrets = true;
         };
-        members = members { owner = [ "stefanwimmer128" ]; };
         protected_branches = {
           main = branch { };
         };
@@ -432,10 +414,6 @@ in
           "librewolf"
           "privacy"
         ];
-        members = members {
-          maintainer = [ "FGD-Garuda" ];
-          owner = [ "dr460nf1r3" ];
-        };
         protected_branches = {
           master = branch { };
         };
@@ -492,7 +470,6 @@ in
           "infrastructure"
           "nixos"
         ];
-        members = members { maintainer = [ "pereirajalex" ]; };
         protected_branches = {
           main = branch { force = true; };
         };
@@ -528,7 +505,6 @@ in
           "pkgbuilds"
           "repository"
         ];
-        members = members { maintainer = [ "stefanwimmer128" ]; };
         protected_branches = {
           main = branch { force = true; };
         };
@@ -793,7 +769,6 @@ in
           "dr460nized"
           "garuda-linux"
         ];
-        members = members { maintainer = [ "FGD-Garuda" ]; };
         protected_branches = {
           main = branch { force = true; };
         };
@@ -889,7 +864,6 @@ in
           "garuda-linux"
           "sway"
         ];
-        members = members { maintainer = [ "OdiousImp2604" ]; };
         protected_branches = {
           master = branch { };
         };
@@ -1074,7 +1048,6 @@ in
           "garuda-linux"
           "iso"
         ];
-        members = members { maintainer = [ "OdiousImp2604" ]; };
         protected_branches = {
           master = branch {
             force = true;
@@ -1139,7 +1112,6 @@ in
         description = "Garudalinux.org website code";
         name = "Homepage";
         request_access_enabled = true;
-        members = members { maintainer = [ "sumantv26" ]; };
         protected_branches = {
           master = branch { force = true; };
         };
@@ -1166,13 +1138,6 @@ in
           "garuda-linux"
           "website"
         ];
-        members = members {
-          developer = [
-            "CarsonBurke"
-            "electricelephant"
-            "glomar_response"
-          ];
-        };
         protected_branches = {
           main = branch { push = "developer"; };
         };
@@ -1205,7 +1170,6 @@ in
           "garuda-linux"
           "typescript"
         ];
-        members = members { developer = [ "glomar_response" ]; };
         protected_branches = {
           main = branch {
             force = true;

@@ -80,19 +80,41 @@ tokens, variables, schedules, hooks, tags or a job token allowlist.
   `<type>(<scope>)!: <subject>` with any scope without spaces, and `Merge ...` and `Revert "..."` subjects. A project
   without wiki or Telegram sets `external_wiki_url = null` or `telegram = null`.
 
+People get access through teams in `data/teams.nix`. Only the owners are direct members of `garuda-linux`. Each team
+is a private subgroup of `garuda-linux/teams`, shared to groups and projects with the highest role its members get
+there:
+
+```nix
+"garuda-linux/teams/firedragon" = {
+  members = [ "stefanwimmer128" ];
+  groups."garuda-linux/firedragon" = "owner";
+};
+```
+
+To give someone access, add their login to a team, and to the `members` map in `common.nix` if it is missing. The
+build fails if a share names an unknown or archived path, or if a team member is also a direct member of what the team
+is shared to.
+
 `data/automation.nix` holds what CI and bots use:
 
-- `gitlab.service_accounts.<username>`: service accounts with their memberships and tokens. `garuda-linux-ci` holds
-  one token per project for CI pushes and releases. Renovate and the scheduler have their own account.
+- `gitlab.service_accounts.<username>`: service accounts with their tokens. `garuda-linux-ci` holds one token per
+  project for CI pushes and releases. Renovate and the scheduler have their own account.
+- `gitlab.teams.<path>.service_accounts`: gives service accounts their project access through a team, like people.
 - `variables.<key>` of a project: a CI/CD variable holding `token = "<service account>/<token>"`.
 - `schedules.<description>` of a project: a pipeline schedule, owned by the `gitlab.scheduler` account. Set its CI
   inputs in `inputs`, because an apply clears inputs missing from the data.
 - `protected_tags.<pattern>` and `job_token_allowlist` of a project.
 
-`data/hooks.nix` holds the Transifex webhooks. The hooks of Cloudflare Pages, Weblate and devin.ai stay unmanaged.
+The `garuda-linux-tf` service account that Terraform runs as stays outside the data. It is a direct Owner of
+`garuda-linux`, and its token is `TF_VAR_gitlab_token` in `secrets/terraform-gitlab.yaml`. Managing it from the stack
+could demote or rotate the account the stack runs with.
+
+`data/hooks.nix` holds the Transifex webhooks and the `garuda-linux-transifex` account that Transifex uses. The hooks
+of Cloudflare Pages, Weblate and devin.ai stay unmanaged.
 
 Every GitLab token is valid for 90 days and is replaced by the first apply in its last 30 days. A CI/CD variable gets
-the new value in the same apply.
+the new value in the same apply. The Transifex token is not a CI/CD variable, so after it rotates, copy it from
+`tf gitlab output -json service_account_tokens` into the Transifex GitLab integration.
 
 After adding a service account or changing a picture in `avatars/`, run `gl-avatars`.
 

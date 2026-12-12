@@ -26,6 +26,7 @@
   group = {
     emails_enabled = true;
     lfs_enabled = true;
+    membership_lock = true;
     project_creation_level = "developer";
     request_access_enabled = false;
     require_two_factor_authentication = false;

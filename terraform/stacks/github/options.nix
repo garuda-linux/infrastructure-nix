@@ -44,6 +44,7 @@ let
       merge_commit_message = oneOf [ "PR_TITLE" "PR_BODY" "BLANK" ] "PR_TITLE";
       squash_merge_commit_title = oneOf [ "PR_TITLE" "COMMIT_OR_PR_TITLE" ] "COMMIT_OR_PR_TITLE";
       squash_merge_commit_message = oneOf [ "PR_BODY" "COMMIT_MESSAGES" "BLANK" ] "COMMIT_MESSAGES";
+
       # null for an empty repository, which has no branch.
       default_branch = withDefault (types.nullOr types.str) "main";
       branch_protections = keyed (types.submodule {
@@ -88,6 +89,7 @@ let
   org = types.submodule {
     options = {
       inherit id;
+
       # github_organization_settings arguments. An org `id` next to them adopts the settings.
       settings = withDefault (types.nullOr tf.freeform) null;
       members = keyed (member [

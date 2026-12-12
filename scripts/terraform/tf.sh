@@ -31,9 +31,9 @@ apply | destroy)
     git -C "$repo_root" fetch --quiet origin main
     [ -z "$(git -C "$repo_root" status --porcelain --untracked-files=no)" ] &&
       [ "$(git -C "$repo_root" rev-parse HEAD)" = "$(git -C "$repo_root" rev-parse FETCH_HEAD)" ] || {
-      echo "tf: $1 needs a clean tree at origin/main (TF_ALLOW_DIRTY=1 overrides)" >&2
-      exit 1
-    }
+        echo "tf: $1 needs a clean tree at origin/main (TF_ALLOW_DIRTY=1 overrides)" >&2
+        exit 1
+      }
   fi
   ;;
 esac

@@ -20,6 +20,7 @@ runCommand "tofu-validate-${stack}"
   }
   ''
     cp ${config} config.tf.json
+
     # Offline, so against the provider nixpkgs ships. CI validates the pinned one.
     sed -E '/^[[:space:]]+version[[:space:]]*=/d' ${./stacks/${stack}/versions.tf} > versions.tf
     export HOME="$TMPDIR" TF_VAR_state_passphrase=offline-validate-only

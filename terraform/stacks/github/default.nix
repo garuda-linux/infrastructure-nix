@@ -15,6 +15,7 @@ let
       sub = tf.nested (parent: k: "${alias}_${parent}_${k}");
       alias = tf.name org;
       provider = "github.${alias}";
+
       # GitHub keeps archived repositories read-only, so their branches stay unmanaged.
       active = lib.filterAttrs (_: r: !r.archived) cfg.repositories;
     in
@@ -182,6 +183,7 @@ in
             archive_on_destroy = true;
             lifecycle = {
               prevent_destroy = true;
+
               # GitHub only uses the template when it creates the repository.
               ignore_changes = [ "template" ];
             };

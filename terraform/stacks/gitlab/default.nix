@@ -12,6 +12,7 @@ let
     projects
     scheduler
     service_accounts
+    teams
     ;
 
   top = tf.entries (path: path);
@@ -24,10 +25,12 @@ let
   groupMembers = sub "members" groups;
   projectMembers = sub "members" projects;
   branches = sub "protected_branches" projects;
+
   # Archived projects reject updates, so the common.nix settings skip them.
   activeWith =
     field:
     lib.filterAttrs (_: e: e.value.${field} != null && !(e.value.archived or false)) projectEntries;
+
   pushRules = activeWith "push_rules";
   telegram = activeWith "telegram";
   externalWikis = activeWith "external_wiki_url";
@@ -52,6 +55,7 @@ let
         lib.nameValuePair (tf.name "sa_${username}_${path}") { inherit username path access_level; }
       ) a.${kind}
     ) service_accounts;
+
   membership =
     field: lookup: members: accounts:
     lib.mapAttrs (_: e: tf.body [ "adopt" ] e.value // { ${field} = lookup e.parent "id"; }) members
@@ -60,6 +64,7 @@ let
       ${field} = lookup g.path "id";
       user_id = account g.username "service_account_id";
     }) accounts;
+
   rotation_configuration = {
     expiration_days = 90;
     rotate_before_days = 30;
@@ -72,7 +77,9 @@ let
       "\${gitlab_group_service_account_access_token.${tf.name "${dirOf ref}_${baseNameOf ref}"}.token}"
     else
       "\${gitlab_project_access_token.${tf.name "${parent}_${ref}"}.token}";
+
   onScheduler = "gitlab.scheduler";
+
   protection =
     field: e:
     tf.body [ "adopt" ] e.value
@@ -82,6 +89,7 @@ let
     };
 
   imports = tf.imports { };
+
   meta = [
     "adopt"
     "id"
@@ -97,6 +105,41 @@ let
     }
     // body;
 
+  common = import ./data/common.nix { inherit helpers; };
+
+  # Named <team>_<path>.
+  shares =
+    kind:
+    lib.concatMapAttrs (
+      team: t:
+      lib.mapAttrs' (
+        path: access:
+        lib.nameValuePair (tf.name "${team}_${path}") {
+          inherit team path access;
+          key = "${team} on ${path}";
+        }
+      ) t.${kind}
+    ) teams;
+
+  groupShares = shares "groups";
+  projectShares = shares "projects";
+
+  ancestors =
+    path:
+    let
+      parent = dirOf path;
+    in
+    lib.optionals (parent != ".") ([ parent ] ++ ancestors parent);
+
+  inheritedOwner =
+    path: login:
+    lib.any (g: ((groups.${g}.members or { }).${login}.access_level or null) == "owner") (
+      ancestors path
+    );
+
+  directToo =
+    targets: s: lib.any (login: (targets.${s.path}.members or { }) ? ${login}) teams.${s.team}.members;
+
   bad = what: es: {
     assertion = es == { };
     message = "gitlab: ${what}: ${lib.concatStringsSep ", " (lib.mapAttrsToList (_: e: e.key) es)}";
@@ -108,11 +151,40 @@ in
     ./data/garuda-linux.nix
     ./data/automation.nix
     ./data/hooks.nix
+    ./data/teams.nix
     ../../../secrets/terraform/gitlab/garuda-linux.nix
   ];
 
   # Shared with the private data in the secrets repository, which cannot see the let bindings here.
-  _module.args.common = import ./data/common.nix { inherit helpers; };
+  _module.args = { inherit common; };
+
+  # A share grants at most the member's role in the team group. Inherited owners must stay owner there.
+  gitlab.groups = lib.mapAttrs (
+    path: t:
+    let
+      ownerShares = lib.elem "owner" (lib.attrValues t.groups ++ lib.attrValues t.projects);
+      owners = if ownerShares then t.members else lib.filter (inheritedOwner path) t.members;
+    in
+    common.group
+    // {
+      name = baseNameOf path;
+      parent = dirOf path;
+      visibility_level = "private";
+      members = common.members {
+        owner = owners;
+        maintainer = lib.subtractLists owners t.members;
+      };
+    }
+  ) teams;
+
+  gitlab.service_accounts = lib.mkMerge (
+    lib.mapAttrsToList (
+      path: t:
+      lib.genAttrs t.service_accounts (_: {
+        groups.${path} = "maintainer";
+      })
+    ) teams
+  );
 
   assertions = [
     {
@@ -125,6 +197,7 @@ in
     (bad "projects whose namespace is no group of the data" (
       lib.filterAttrs (_: e: !(groups ? ${e.value.namespace})) projectEntries
     ))
+
     # A misspelled path in a module that only adds tokens or schedules would create a new project.
     (bad "projects without a name" (lib.filterAttrs (_: e: !(e.value ? name)) projectEntries))
     (bad "job token allowlists naming no project of the data" (
@@ -149,6 +222,17 @@ in
         ) projectEntries
       )
     )
+    (bad "team shares naming no group or project of the data" (
+      lib.filterAttrs (_: s: !(groups ? ${s.path})) groupShares
+      // lib.filterAttrs (_: s: !(projects ? ${s.path})) projectShares
+    ))
+    (bad "team shares of archived projects, which GitLab refuses to change" (
+      lib.filterAttrs (_: s: (projects.${s.path} or { }).archived or false) projectShares
+    ))
+    (bad "team members who are also direct members of the shared group or project" (
+      lib.filterAttrs (_: directToo groups) groupShares
+      // lib.filterAttrs (_: directToo projects) projectShares
+    ))
     {
       assertion = schedules == { } || scheduler != null;
       message = "gitlab: pipeline schedules need `gitlab.scheduler`.";
@@ -163,6 +247,7 @@ in
   provider.gitlab = [
     {
       token = config.variable.gitlab_token;
+
       # The check reads GET /user, which the fine-grained token has no permission for.
       early_auth_check = false;
     }
@@ -246,6 +331,18 @@ in
 
     gitlab_project_membership = membership "project" project projectMembers (grants "projects");
 
+    gitlab_group_share_group = lib.mapAttrs (_: s: {
+      group_id = group s.path "id";
+      share_group_id = group s.team "id";
+      group_access = s.access;
+    }) groupShares;
+
+    gitlab_project_share_group = lib.mapAttrs (_: s: {
+      project = project s.path "id";
+      group_id = group s.team "id";
+      group_access = s.access;
+    }) projectShares;
+
     gitlab_branch_protection = lib.mapAttrs (_: protection "branch") branches;
 
     gitlab_tag_protection = lib.mapAttrs (_: protection "tag") tags;
@@ -299,7 +396,7 @@ in
       username: a:
       lib.nameValuePair (tf.name username) {
         inherit username;
-        inherit (a) name;
+        inherit (a) name email;
         group = group root "id";
       }
     ) service_accounts;

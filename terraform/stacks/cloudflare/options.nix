@@ -49,6 +49,7 @@ let
   zone = types.submodule {
     options = {
       zone_id = mkOption { type = types.str; };
+
       # Not read by the stack.
       account_id = withDefault (types.nullOr types.str) null;
       records = keyed record ''DNS records keyed "<name> <type>", with a third word where name and type repeat.'';

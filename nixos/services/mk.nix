@@ -299,7 +299,8 @@ let
             description = "Expose cloudflared metrics on the container address";
           };
         };
-        networking.firewall.interfaces."eth0".allowedTCPPorts = optional cloudflared monitoring.ports.cloudflaredMetrics;
+        networking.firewall.interfaces."eth0".allowedTCPPorts =
+          optional cloudflared monitoring.ports.cloudflaredMetrics;
         services = {
           nginx = {
             enable = true;

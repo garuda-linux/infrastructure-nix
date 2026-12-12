@@ -47,9 +47,11 @@ let
   ];
 in
 {
-  gitlab.service_accounts = {
-    garuda-linux-ci = {
-      name = "Garuda Linux CI";
+  # Service accounts get project access through teams like people, because the membership lock blocks direct project
+  # members.
+  gitlab.teams = {
+    "garuda-linux/teams/ci" = {
+      service_accounts = [ "garuda-linux-ci" ];
       projects = {
         "garuda-linux/applications/linux-garuda" = "maintainer";
         "garuda-linux/changelogs" = "developer";
@@ -58,6 +60,24 @@ in
         "garuda-linux/pkgbuilds" = "maintainer";
         "garuda-linux/tools/chaotic-manager" = "maintainer";
       };
+    };
+
+    # Maintainer, because the schedules run on protected branches.
+    "garuda-linux/teams/scheduler" = {
+      service_accounts = [ "garuda-linux-scheduler" ];
+      projects = builtins.listToAttrs (
+        map (path: {
+          name = path;
+          value = "maintainer";
+        }) scheduled
+      );
+    };
+  };
+
+  gitlab.service_accounts = {
+    garuda-linux-ci = {
+      name = "Garuda Linux CI";
+      email = "ci@garudalinux.org";
       tokens = {
         linux-garuda.scopes = apiWrite;
         changelogs.scopes = writeRepository;
@@ -83,15 +103,8 @@ in
         ];
       };
     };
-    # Maintainer, because the schedules run on protected branches.
     garuda-linux-scheduler = {
       name = "Scheduler";
-      projects = builtins.listToAttrs (
-        map (path: {
-          name = path;
-          value = "maintainer";
-        }) scheduled
-      );
       tokens.terraform = {
         description = "Terraform creates the pipeline schedules with it";
         scopes = [ "api" ];

@@ -15,6 +15,7 @@ let
   render = e: tf.body [ "adopt" "id" ] e.value // { inherit (zones.${e.parent}) zone_id; };
 
   groups = "data.cloudflare_account_api_token_permission_groups_list";
+
   # one() fails the plan when a name matches no permission group or several.
   permission = scope: name: {
     id = "\${one([for g in ${groups}.${scope}.result : g.id if g.name == \"${name}\"])}";

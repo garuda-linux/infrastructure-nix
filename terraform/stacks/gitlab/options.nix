@@ -50,6 +50,7 @@ let
     freeformType = tf.freeform;
     options = {
       inherit adopt;
+
       # An access token of the same project, or "<service account>/<token>".
       token = mkOption { type = types.str; };
       masked = withDefault types.bool true;
@@ -62,9 +63,26 @@ let
   serviceAccount = types.submodule {
     options = {
       name = mkOption { type = types.str; };
+
+      # GitLab generates a noreply address when null. A custom one needs confirmation unless its domain is verified.
+      email = withDefault (types.nullOr types.str) null;
+
       groups = withDefault (types.attrsOf level) { };
       projects = withDefault (types.attrsOf level) { };
       tokens = keyed token "Access tokens of the service account by name.";
+    };
+  };
+
+  team = types.submodule {
+    options = {
+      members = withDefault (types.listOf types.str) [ ];
+
+      # Usernames of service accounts of the data, members of the team group as maintainer.
+      service_accounts = withDefault (types.listOf types.str) [ ];
+
+      # The highest role the members get in each shared group or project, by full path.
+      groups = withDefault (types.attrsOf level) { };
+      projects = withDefault (types.attrsOf level) { };
     };
   };
 
@@ -81,6 +99,7 @@ let
       options = {
         inherit adopt id members;
         path = withDefault types.str (baseNameOf name);
+
         # The full path of the parent group, for a subgroup.
         parent = withDefault (types.nullOr types.str) null;
       };
@@ -95,10 +114,12 @@ let
       options = {
         inherit adopt id members;
         path = withDefault types.str (baseNameOf name);
+
         # The full path of the group the project is in.
         namespace = withDefault types.str (dirOf name);
         protected_branches = keyed protection "gitlab_branch_protection arguments by branch.";
         push_rules = withDefault (types.nullOr tf.freeform) null;
+
         # Full paths of the projects whose CI job tokens may access this project.
         job_token_allowlist = withDefault (types.nullOr (types.listOf types.str)) null;
         protected_tags = keyed protection "gitlab_tag_protection arguments by tag pattern.";
@@ -112,6 +133,7 @@ let
           freeformType = tf.freeform;
           options = { inherit adopt id; };
         }) "gitlab_project_hook arguments by name.";
+
         # gitlab_project_integration_telegram arguments, without the bot token.
         telegram = withDefault (types.nullOr tf.freeform) null;
         external_wiki_url = withDefault (types.nullOr types.str) null;
@@ -123,7 +145,9 @@ in
   options.gitlab = {
     groups = keyed group "GitLab groups by full path.";
     projects = keyed project "GitLab projects by full path.";
+    teams = keyed team "Team groups by full path, shared to the groups and projects they work on.";
     service_accounts = keyed serviceAccount "Service accounts of the top-level group by username.";
+
     # "<service account>/<token>" that creates and owns the pipeline schedules.
     scheduler = withDefault (types.nullOr types.str) null;
   };

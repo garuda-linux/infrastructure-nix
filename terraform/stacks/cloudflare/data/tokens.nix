@@ -30,6 +30,7 @@ in
         "Account Settings Read"
       ];
     };
+
     # Account-wide, because the ISO uploads of garuda-tools may write to other buckets than mirror.
     r2.account_permissions = [ "Workers R2 Storage Write" ];
   };
@@ -44,6 +45,7 @@ in
         CF_CACHE_API_TOKEN=${token "cache_purge" "value"}
         CF_ZONE_GARUDALINUX_ORG=${config.cloudflare.zones."garudalinux.org".zone_id}
       '';
+
       # R2's S3 key is the token id, its secret the SHA-256 of the token value.
       "cloudflare/r2_rclone" = ''
         [r2]
