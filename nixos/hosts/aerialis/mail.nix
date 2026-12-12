@@ -41,7 +41,7 @@ in
       "chaotic.cx"
     ];
     enable = true;
-    enableManageSieve = true;
+    listeners.manageSieve.enable = true;
     fqdn = "mail.garudalinux.net";
     fullTextSearch = {
       enable = true;
@@ -130,7 +130,7 @@ in
     systemName = "Garuda Linux";
     # SMTP on port 587 is deprecated and disabled by default
     # Explicitly disable it to discourage misconfiguration
-    enableSubmission = false;
+    listeners.submission.enable = false;
   };
 
   # Fix dovecot errors caused by failed scudo allocations
@@ -168,6 +168,22 @@ in
   };
 
   networking.firewall.interfaces."eth0".allowedTCPPorts = [ mon.ports.dovecotMetrics ];
+
+  # DANE needs DNSSEC validation, and the rspamd DNS blocklists refuse queries from public resolvers.
+  services.unbound = {
+    enable = true;
+    settings = {
+      server.domain-insecure = [ "${mon.tailnetDomain}." ];
+      forward-zone = [
+        {
+          name = "${mon.tailnetDomain}.";
+          forward-addr = [ mon.bridge.address ];
+        }
+      ];
+    };
+  };
+  # The resolved stub does not validate DNSSEC, so unbound answers /etc/resolv.conf directly.
+  services.resolved.enable = lib.mkForce false;
 
   # Postmaster alias
   services.postfix.postmasterAlias = "root@garudalinux.org";

@@ -85,14 +85,6 @@ let
   };
 
   pkgs = nixpkgs.legacyPackages.${system};
-  makeHive =
-    rawHive:
-    import "${pkgs.colmena.src}/src/nix/hive/eval.nix" {
-      inherit rawHive;
-      colmenaOptions = import "${pkgs.colmena.src}/src/nix/hive/options.nix";
-      colmenaModules = import "${pkgs.colmena.src}/src/nix/hive/modules.nix";
-      hermetic = true;
-    };
 
   colmenaHive = {
     meta = {
@@ -126,6 +118,6 @@ in
         }
     ) hosts;
 
-    colmenaHive = makeHive colmenaHive;
+    colmenaHive = pkgs.colmena.makeHive colmenaHive;
   };
 }
