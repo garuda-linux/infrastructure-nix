@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-b0b00ad6.js";
+            window.path_to_searchindex_js = "../searchindex-e369233e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b88a1b18.js"></script>
@@ -181,7 +181,7 @@
                         <h1 id="terraform"><a class="header" href="#terraform">Terraform</a></h1>
 <p>OpenTofu configuration of the GitHub organisation <a href="https://github.com/garuda-linux">garuda-linux</a>, the GitLab group
 <a href="https://gitlab.com/garuda-linux">garuda-linux</a> and the Cloudflare zones <code>garudalinux.com</code>, <code>garudalinux.net</code> and
-<code>garudalinux.org</code>. It is written in Nix and rendered to JSON with <a href="https://terranix.org">terranix</a>.</p>
+<code>garudalinux.org</code>, and the Hetzner Storage Box. It is written in Nix and rendered to JSON with <a href="https://terranix.org">terranix</a>.</p>
 <h2 id="layout"><a class="header" href="#layout">Layout</a></h2>
 <pre><code class="language-text">terraform/stacks/&lt;stack&gt;/
 ├── data/&lt;name&gt;.nix              # the stack's public data, one module per organisation, zone or group
@@ -217,10 +217,26 @@ two admins.</p>
 <h3 id="stack-cloudflare"><a class="header" href="#stack-cloudflare">Stack cloudflare</a></h3>
 <p><code>cloudflare.zones.&lt;zone&gt;</code> holds <code>zone_id</code>, <code>records</code> and <code>rulesets</code>. Records are keyed <code>"&lt;name&gt; &lt;type&gt;"</code>, with a third
 word when name and type repeat, for example <code>"garudalinux.org TXT spf"</code>. Rulesets are keyed by phase.</p>
+<p><code>cloudflare.buckets</code> in <code>data/r2.nix</code> holds the R2 buckets with their lifecycle rules, CORS rules, <code>r2.dev</code> access and
+custom domains. A setting left at <code>null</code> stays unmanaged. Buckets have <code>prevent_destroy</code>.</p>
 <p><code>cloudflare.tokens</code> in <code>data/tokens.nix</code> holds the account API tokens the hosts use: ACME DNS, cache purge, the
 exporter and R2. A token is replaced by the first apply 60 days after its creation and expires after 90 days, so
 apply at least once a month. If no apply runs for 90 days, the hosts fail their Cloudflare calls until the next apply
 and deploy.</p>
+<h3 id="stack-hetzner"><a class="header" href="#stack-hetzner">Stack hetzner</a></h3>
+<p><code>hetzner.storageBoxes.&lt;name&gt;</code> in <code>data/storage-boxes.nix</code> holds the Storage Boxes of the Hetzner project, with their
+access settings and snapshot plan. The provider talks to <code>api.hetzner.com</code>, not to the Cloud API, but takes the
+same project token, <code>TF_VAR_hcloud_token</code> in <code>secrets/terraform-hetzner.yaml</code>. The main account passwords are
+<code>TF_VAR_storage_box_passwords</code> in the same file, a JSON object by box name. Terraform sets the password on every
+apply that changes it.</p>
+<p>A box has <code>prevent_destroy</code> and <code>delete_protection</code>. Its <code>ssh_keys</code> are ignored, because the API cannot change them
+and the provider would replace the box, with all its data. Add keys to <code>.ssh/authorized_keys</code> on the box instead.</p>
+<p><code>subaccounts.&lt;host&gt;</code> creates one subaccount per host, chrooted to <code>hosts/&lt;host&gt;</code>, so a host can only reach its own
+borgmatic repository. Its password is generated and only needed once, to upload the host’s key:</p>
+<pre><code class="language-bash">tf hetzner output -json storage_box_subaccounts
+tf hetzner output -json storage_box_subaccount_passwords
+</code></pre>
+<p>The dedicated servers are managed in Robot, which the provider does not cover.</p>
 <h3 id="generated-secrets"><a class="header" href="#generated-secrets">Generated secrets</a></h3>
 <p>After an apply that created or replaced a token, write the tokens into the sops files and deploy the hosts that read
 them:</p>
@@ -275,7 +291,7 @@ the new value in the same apply. The Transifex token is not a CI/CD variable, so
 <code>tf gitlab output -json service_account_tokens</code> into the Transifex GitLab integration.</p>
 <p>After adding a service account or changing a picture in <code>avatars/</code>, run <code>gl-avatars</code>.</p>
 <p><code>data/runners.nix</code> holds the group runners with their host, group and tags. Set <code>protected</code> for a runner that may
-only take jobs on protected branches and tags. Runners never take untagged jobs.</p>
+only take jobs on protected branches and tags. Set <code>untagged</code> for a runner that also takes jobs without tags.</p>
 <p>The apply creates the runner in GitLab, and <code>tf-secrets gitlab</code> writes its token to <code>gitlab-runner/runners/&lt;name&gt;</code> in
 <code>secrets/&lt;host&gt;.yaml</code>, where <code>services.garuda-gitlab-runner</code> reads it by default. The host picks up the token on its
 next deploy. The token only changes when the runner is replaced, for example after a change of its group. A new token

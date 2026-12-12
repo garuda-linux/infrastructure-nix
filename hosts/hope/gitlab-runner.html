@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-b0b00ad6.js";
+            window.path_to_searchindex_js = "../../searchindex-e369233e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-b88a1b18.js"></script>
@@ -189,7 +189,7 @@ same paths again.</p>
 <tr><th>Runner</th><th>Tags</th><th>Mode</th></tr>
 </thead>
 <tbody>
-<tr><td><code>hope-nix-caching</code></td><td><code>nix</code></td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
+<tr><td><code>hope-nix-caching</code></td><td><code>nix</code>, untagged</td><td>Unprivileged. Docker remaps the job root to an unprivileged UID (<code>userns-remap = "dockremap"</code>), so jobs talk to the nix-daemon as untrusted users. No <code>/dev/kvm</code> in the job.</td></tr>
 <tr><td><code>hope-nix-privileged</code></td><td><code>nix-privileged</code></td><td>Privileged, no user namespace remapping (<code>--docker-userns host</code>), with <code>/dev/kvm</code>. Jobs run as root. Protected.</td></tr>
 <tr><td><code>hope-chaotic</code></td><td>none (untagged)</td><td>Unprivileged plain Docker with <code>userns-remap</code>, no Nix store. Runs the CI of <code>chaotic-aur/pkgbuilds</code>.</td></tr>
 </tbody>

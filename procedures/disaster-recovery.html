@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-b0b00ad6.js";
+            window.path_to_searchindex_js = "../searchindex-e369233e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b88a1b18.js"></script>
@@ -193,17 +193,18 @@ after the restore.</li>
 tracked as an open task.</li>
 </ul>
 <h2 id="what-is-backed-up"><a class="header" href="#what-is-backed-up">What is backed up</a></h2>
-<p>All hosts back up to the Hetzner storage box <code>u342919.your-storagebox.de</code> (port 23), each into its own repository.
+<p>All hosts back up to the Hetzner Storage Box <code>u342919</code> (port 23). Each host logs in as its own subaccount, chrooted to
+<code>hosts/&lt;host&gt;</code> (see the Terraform stack <code>hetzner</code>), so it only reaches its own repository.
 Configuration: <code>garuda.backup.borgmatic</code> in <code>nixos/hosts/&lt;host&gt;.nix</code>, module <code>nixos/services/backup.nix</code>.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Host</th><th>Repository</th><th>Contents</th></tr>
+<tr><th>Host</th><th>Subaccount</th><th>Repository</th><th>Contents</th></tr>
 </thead>
 <tbody>
-<tr><td>aerialis</td><td><code>./aerialis</code></td><td><code>/data_1/containers</code> (without <code>postgres/data</code>), <code>/data_1/persistent</code>, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, <code>pg_dumpall</code> of the postgres container</td></tr>
-<tr><td>stormwing</td><td><code>./stormwing</code></td><td><code>/data_1/persistent</code>, chaotic-v4 state, web-front certificates, gitlab-runner state</td></tr>
-<tr><td>hope</td><td><code>./hope</code></td><td><code>/data/persistent</code>, runner configs</td></tr>
+<tr><td>aerialis</td><td><code>u342919-sub2</code></td><td><code>./aerialis</code> (<code>hosts/aerialis/aerialis</code>)</td><td><code>/data_1/containers</code> (without <code>postgres/data</code>), <code>/data_1/persistent</code>, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, <code>pg_dumpall</code> of the postgres container</td></tr>
+<tr><td>stormwing</td><td><code>u342919-sub1</code></td><td><code>./stormwing</code> (<code>hosts/stormwing/stormwing</code>)</td><td><code>/data_1/persistent</code>, chaotic-v4 state, web-front certificates, gitlab-runner state</td></tr>
+<tr><td>hope</td><td><code>u342919-sub3</code></td><td><code>./hope</code> (<code>hosts/hope/hope</code>)</td><td><code>/data/persistent</code>, runner configs</td></tr>
 </tbody>
 </table>
 </div>
@@ -222,7 +223,8 @@ aerialis and fail together with it.</li>
 <h2 id="restore-steps"><a class="header" href="#restore-steps">Restore steps</a></h2>
 <h3 id="1-prepare-credentials"><a class="header" href="#1-prepare-credentials">1. Prepare credentials</a></h3>
 <p>From a workstation with sops access (repo root):</p>
-<pre><code class="language-sh">host=aerialis # or stormwing
+<pre><code class="language-sh">host=aerialis # or stormwing or hope
+sub=u342919-sub2 # the subaccount of $host, see the table above
 sops -d --extract '["backup"]["ssh_'$host'"]' secrets/$host.yaml &gt; ssh_key
 sops -d --extract '["backup"]["repo_key"]' secrets/$host.yaml &gt; repo_key
 scp ssh_key repo_key root@&lt;server&gt;:/root/
@@ -231,10 +233,10 @@ rm ssh_key repo_key
 <h3 id="2-extract-from-borg"><a class="header" href="#2-extract-from-borg">2. Extract from borg</a></h3>
 <p>Run this from the rescue system or the freshly installed host, with the target filesystems mounted below <code>/mnt</code>.</p>
 <pre><code class="language-sh">mkdir -p /root/.ssh
-echo '[u342919.your-storagebox.de]:23 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs' &gt;&gt; /root/.ssh/known_hosts
+echo "[$sub.your-storagebox.de]:23 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs" &gt;&gt; /root/.ssh/known_hosts
 export BORG_RSH="ssh -i /root/ssh_key -o IdentitiesOnly=yes"
 export BORG_PASSPHRASE="$(cat /root/repo_key)"
-export BORG_REPO=ssh://u342919@u342919.your-storagebox.de:23/./$host
+export BORG_REPO=ssh://$sub@$sub.your-storagebox.de:23/./$host
 
 borg list --last 3
 ARCHIVE=&lt;archive name from the list&gt;
