@@ -1,7 +1,9 @@
 stages: [check]
 
 default:
-  image: nixpkgs/nix-flakes:latest
+  tags: [nix]
+  before_script:
+    - . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 
 variables:
   # secrets/ is the private infra-nix-secrets submodule. The job token needs access to it.
