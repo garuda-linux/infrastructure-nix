@@ -51,6 +51,8 @@ in
   # members.
   gitlab.teams = {
     "garuda-linux/teams/ci" = {
+      name = "CI";
+      description = "CI service account, pushes commits, tags and releases from pipelines.";
       service_accounts = [ "garuda-linux-ci" ];
       projects = {
         "garuda-linux/applications/linux-garuda" = "maintainer";
@@ -64,6 +66,8 @@ in
 
     # Maintainer, because the schedules run on protected branches.
     "garuda-linux/teams/scheduler" = {
+      name = "Scheduler";
+      description = "Scheduler service account, owns the pipeline schedules.";
       service_accounts = [ "garuda-linux-scheduler" ];
       projects = builtins.listToAttrs (
         map (path: {

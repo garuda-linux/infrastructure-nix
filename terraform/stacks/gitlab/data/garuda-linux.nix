@@ -6,13 +6,29 @@ let
     members
     project
     ;
+
+  firedragon = project // {
+    allow_merge_on_skipped_pipeline = false;
+    build_timeout = 7200;
+    ci_config_path = "";
+    default_branch = "main";
+    suggestion_commit_message = "";
+    topics = [
+      "browser"
+      "firedragon"
+      "firefox"
+      "garuda-linux"
+      "privacy"
+    ];
+    protected_branches.main = branch { };
+  };
 in
 {
   gitlab = {
     groups = {
       garuda-linux = group // {
         allow_merge_on_skipped_pipeline = false;
-        description = "Garuda Linux is a feature rich and easy to use Linux distribution.";
+        description = "Garuda Linux is a feature-rich and easy to use Linux distribution.";
         mentions_disabled = false;
         name = "Garuda Linux 🦅";
         only_allow_merge_if_all_discussions_are_resolved = false;
@@ -34,37 +50,37 @@ in
         };
       };
       "garuda-linux/applications" = group // {
-        description = "Most of our distro's applications can be found here";
+        description = "Applications made for Garuda Linux.";
         name = "Applications";
         parent = "garuda-linux";
       };
       "garuda-linux/firedragon" = group // {
-        description = "The new home of the FireDragon browser";
+        description = "The home of the FireDragon browser.";
         name = "FireDragon";
         parent = "garuda-linux";
       };
       "garuda-linux/themes-and-settings" = group // {
-        description = "Contains theming and settings sources, as well as artwork";
+        description = "Theming and settings sources, as well as artwork.";
         name = "Themes and Settings";
         parent = "garuda-linux";
       };
       "garuda-linux/themes-and-settings/artwork" = group // {
-        description = "Artwork for Garuda Linux";
+        description = "Artwork for Garuda Linux.";
         name = "Artwork";
         parent = "garuda-linux/themes-and-settings";
       };
       "garuda-linux/themes-and-settings/settings" = group // {
-        description = "Settings for Garuda Linux";
+        description = "Settings for Garuda Linux.";
         name = "Settings";
         parent = "garuda-linux/themes-and-settings";
       };
       "garuda-linux/tools" = group // {
-        description = "The right place for infra- and build-related tools";
+        description = "Infrastructure and build tools.";
         name = "Tools";
         parent = "garuda-linux";
       };
       "garuda-linux/website" = group // {
-        description = "Code for our web presences";
+        description = "Code of the Garuda Linux websites.";
         mentions_disabled = false;
         name = "Websites";
         parent = "garuda-linux";
@@ -108,8 +124,13 @@ in
       "garuda-linux/applications/firefly" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Upcoming GUI package manager for Garuda Linux, utilizing in-house tools like garuda-update.";
+        description = "Upcoming GUI package manager for Garuda Linux, built on in-house tools like garuda-update.";
         name = "Firefly";
+        topics = [
+          "garuda-linux"
+          "gui"
+          "package-manager"
+        ];
         protected_branches = {
           main = branch { force = true; };
         };
@@ -171,8 +192,13 @@ in
       "garuda-linux/applications/garuda-nix-manager" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Manager for Garuda Nix Subsystem installations";
+        description = "Manager for Garuda Nix Subsystem installations.";
         name = "Garuda Nix Manager";
+        topics = [
+          "garuda-linux"
+          "garuda-nix-subsystem"
+          "nix"
+        ];
         protected_branches = {
           main = branch { };
         };
@@ -188,8 +214,12 @@ in
       };
       "garuda-linux/applications/garuda-setup-assistant" = project // {
         ci_config_path = "";
-        description = "A setup assistant for Garuda Linux";
+        description = "A setup assistant for Garuda Linux.";
         name = "Garuda Setup Assistant";
+        topics = [
+          "garuda-linux"
+          "setup-assistant"
+        ];
         push_rules = {
           commit_message_regex = "";
           prevent_secrets = true;
@@ -200,8 +230,12 @@ in
       };
       "garuda-linux/applications/garuda-system-maintenance" = project // {
         ci_config_path = "";
-        description = "Garuda Linux system maintenance utility";
+        description = "System maintenance utility for Garuda Linux.";
         name = "Garuda System Maintenance";
+        topics = [
+          "garuda-linux"
+          "system-maintenance"
+        ];
         protected_branches = {
           master = branch { force = true; };
         };
@@ -229,8 +263,14 @@ in
         build_timeout = 10800;
         ci_config_path = "";
         default_branch = "main";
-        description = "CachyOS kernel ensured to always build against nvidia-open-dkms";
+        description = "CachyOS kernel, ensured to always build against nvidia-open-dkms.";
         name = "Linux Garuda";
+        topics = [
+          "cachyos"
+          "garuda-linux"
+          "kernel"
+          "nvidia"
+        ];
         protected_branches = {
           main = branch { force = true; };
         };
@@ -258,8 +298,14 @@ in
       "garuda-linux/applications/snapper-tools" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "A highly opinionated Snapper GUI and CLI";
+        description = "A highly opinionated Snapper GUI and CLI.";
         name = "Snapper Tools";
+        topics = [
+          "btrfs"
+          "garuda-linux"
+          "Snapper"
+          "snapshots"
+        ];
         protected_branches = {
           main = branch { force = true; };
         };
@@ -280,17 +326,24 @@ in
       };
       "garuda-linux/archive" = project // {
         ci_config_path = "";
-        description = "An archive-like repository serving as space for deprecated repositories";
+        description = "Archive for deprecated repositories.";
         name = "Archive";
+        topics = [
+          "archive"
+          "garuda-linux"
+        ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/changelogs" = project // {
         ci_config_path = "";
-        description = "Lists of changes between ISO releases";
+        description = "Changes between ISO releases, upcoming changes and the to-do list.";
         name = "Changelogs and To-Do";
-        topics = [ "Past & upcoming changelogs + To-Do list" ];
+        topics = [
+          "changelog"
+          "garuda-linux"
+        ];
         protected_branches = {
           master = branch { force = true; } // {
             allowed_to_push = [
@@ -303,7 +356,7 @@ in
       "garuda-linux/code-of-conduct" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "This is the Code of Conduct for all Garuda Linux spaces";
+        description = "The Code of Conduct for all Garuda Linux spaces.";
         name = "Code of Conduct";
         topics = [
           "code-of-conduct"
@@ -333,11 +386,12 @@ in
       "garuda-linux/firedragon/documentation" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Documentation/landing page for the FireDragon browser";
+        description = "Documentation and [landing page](https://firedragon.garudalinux.org) of the FireDragon browser.";
         name = "Documentation";
         topics = [
           "documentation"
           "firedragon"
+          "garuda-linux"
           "mdbook"
         ];
         protected_branches = {
@@ -363,33 +417,18 @@ in
           main = branch { };
         };
       };
-      "garuda-linux/firedragon/firedragon13" = project // {
-        allow_merge_on_skipped_pipeline = false;
-        build_timeout = 7200;
-        ci_config_path = "";
-        default_branch = "main";
-        description = "FireDragon is a cross-platform, feature-rich and privacy-focused web browser";
+      "garuda-linux/firedragon/firedragon13" = firedragon // {
+        description = "FireDragon is a cross-platform, feature-rich and privacy-focused web browser.";
         name = "FireDragon v13";
-        suggestion_commit_message = "";
-        topics = [
-          "browser"
-          "firedragon"
-          "firefox"
-          "garuda-linux"
-          "privacy"
-        ];
-        push_rules = {
-          commit_message_regex = "^((Merge .*)|(Revert \".*\")|(feat|fix|chore|docs|refactor|test|build|perf|ci|style|release|revert)(\\([a-z0-9._/\\-@]+\\))?!?:\\s.+)$";
-          prevent_secrets = true;
-        };
-        protected_branches = {
-          main = branch { };
-        };
+      };
+      "garuda-linux/firedragon/firedragon14" = firedragon // {
+        description = "Testbed for the upcoming v14 of FireDragon.";
+        name = "FireDragon v14";
       };
       "garuda-linux/firedragon/org.garudalinux.firedragon" = project // {
         ci_config_path = "";
-        description = "Flatpak manifest for the FireDragon Flatpak (**maintained on upstream repo, don't push here!**)";
-        name = "Flatpak manifest";
+        description = "Flatpak manifest of FireDragon. It is maintained in the upstream repository, so do not push here.";
+        name = "Flatpak Manifest";
         topics = [
           "firedragon"
           "flatpak"
@@ -420,8 +459,14 @@ in
       };
       "garuda-linux/firedragon/skin" = project // {
         ci_config_path = "";
-        description = "Skin for FireDragon browser, based on Lepton (https://github.com/black7375/Firefox-UI-Fix)";
+        description = "Skin of the FireDragon browser, based on [Lepton](https://github.com/black7375/Firefox-UI-Fix).";
         name = "Skin";
+        topics = [
+          "firedragon"
+          "Firefox-theme"
+          "garuda-linux"
+          "Lepton"
+        ];
         protected_branches = {
           master = branch { };
         };
@@ -429,10 +474,15 @@ in
       "garuda-linux/firedragon/startpage" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Fork of Garuda Linux Startpage for integration in FireDragon";
+        description = "Fork of the Garuda Linux startpage, integrated into FireDragon.";
         forked_from_project_id = 62501520;
         mr_default_target_self = false;
         name = "Startpage";
+        topics = [
+          "firedragon"
+          "garuda-linux"
+          "startpage"
+        ];
         protected_branches = {
           main = branch { };
         };
@@ -441,7 +491,7 @@ in
         allow_merge_on_skipped_pipeline = false;
         ci_config_path = "";
         default_branch = "main";
-        description = "A flake enabling dual-boot, same-partition Garuda/NixOS as well as standalone NixOS setups ❄️🦅\r\nDocumentation available at https://nix.garudalinux.org!";
+        description = "A flake enabling dual-boot, same-partition Garuda/NixOS as well as standalone NixOS setups, see its [documentation](https://nix.garudalinux.org) ❄️🦅";
         name = "Garuda Nix";
         suggestion_commit_message = "";
         topics = [
@@ -461,14 +511,18 @@ in
         allow_merge_on_skipped_pipeline = false;
         ci_config_path = "";
         default_branch = "main";
-        description = "Contains files used in our Nix-based infrastructure. Access the documentation here: https://docs.garudalinux.net";
+        description = "Nix-based infrastructure of Garuda Linux, described in its [documentation](https://docs.garudalinux.net).";
         infrastructure_access_level = "private";
         name = "Infrastructure Nix";
         suggestion_commit_message = "";
         topics = [
+          "colmena"
+          "garuda-linux"
           "iac"
           "infrastructure"
           "nixos"
+          "opentofu"
+          "terraform"
         ];
         protected_branches = {
           main = branch { force = true; };
@@ -496,11 +550,12 @@ in
         build_git_strategy = "clone";
         ci_config_path = "";
         default_branch = "main";
-        description = "Holds all of our PKGBUILDs as well as text files for smaller packages";
+        description = "PKGBUILDs of all Garuda Linux packages, as well as text files for smaller packages.";
         merge_method = "ff";
         name = "PKGBUILDs";
         suggestion_commit_message = "";
         topics = [
+          "arch-linux"
           "garuda-linux"
           "pkgbuilds"
           "repository"
@@ -533,15 +588,24 @@ in
       };
       "garuda-linux/themes-and-settings/artwork/beautyline" = project // {
         ci_config_path = "";
-        description = "BeautyLine icon theme for Garuda Linux";
+        description = "BeautyLine icon theme for Garuda Linux.";
         name = "BeautyLine";
+        topics = [
+          "garuda-linux"
+          "icon-theme"
+        ];
         protected_branches = {
           master = branch { force = true; };
         };
       };
       "garuda-linux/themes-and-settings/artwork/calamares-branding-garuda" = project // {
-        description = "Calamares branding for Garuda Linux";
-        name = "calamares-branding-garuda";
+        description = "Calamares branding for Garuda Linux.";
+        name = "Calamares Branding Garuda";
+        topics = [
+          "branding"
+          "calamares"
+          "garuda-linux"
+        ];
         protected_branches = {
           master = branch { };
         };
@@ -549,30 +613,46 @@ in
       "garuda-linux/themes-and-settings/artwork/garuda-backgrounds" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Backgrounds for garuda";
-        name = "Garuda-backgrounds";
+        description = "Backgrounds for Garuda Linux.";
+        name = "Garuda Backgrounds";
+        topics = [
+          "garuda-linux"
+          "wallpapers"
+        ];
         protected_branches = {
           main = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/garuda-icons" = project // {
-        description = "Icons for Garuda Linux";
-        name = "garuda-icons";
+        description = "Icons for Garuda Linux.";
+        name = "Garuda Icons";
+        topics = [
+          "garuda-linux"
+          "icons"
+        ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/garuda-wallpapers" = project // {
-        description = "Wallpapers for Garuda Linux";
-        name = "garuda-wallpapers";
+        description = "Wallpapers for Garuda Linux.";
+        name = "Garuda Wallpapers";
+        topics = [
+          "garuda-linux"
+          "wallpapers"
+        ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/garuda-wallpapers-2021" = project // {
         ci_config_path = "";
-        description = "Garuda Linux wallpapers, 2021 edition";
-        name = "garuda-wallpapers-2021";
+        description = "Garuda Linux wallpapers, 2021 edition.";
+        name = "Garuda Wallpapers 2021";
+        topics = [
+          "garuda-linux"
+          "wallpapers"
+        ];
         protected_branches = {
           master = branch { };
         };
@@ -580,24 +660,37 @@ in
       "garuda-linux/themes-and-settings/artwork/garuda-wallpapers-2022" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Garuda Linux wallpapers, 2022 edition";
-        name = "garuda-wallpapers-2022";
+        description = "Garuda Linux wallpapers, 2022 edition.";
+        name = "Garuda Wallpapers 2022";
+        topics = [
+          "garuda-linux"
+          "wallpapers"
+        ];
         protected_branches = {
           main = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/garuda-wallpapers-contest-2024" = project // {
+        description = "Garuda Linux wallpapers, 2024 contest edition.";
         ci_config_path = "";
         default_branch = "main";
         name = "Garuda Wallpapers Contest 2024";
+        topics = [
+          "garuda-linux"
+          "wallpapers"
+        ];
         protected_branches = {
           main = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/garuda-wallpapers-extra" = project // {
         ci_config_path = "";
-        description = "Extra wallpapers for Garuda Linux not present in garuda-wallpapers";
-        name = "garuda-wallpapers-extra";
+        description = "Extra wallpapers for Garuda Linux, not part of garuda-wallpapers.";
+        name = "Garuda Wallpapers Extra";
+        topics = [
+          "garuda-linux"
+          "wallpapers"
+        ];
         protected_branches = {
           master = branch { };
         };
@@ -605,38 +698,60 @@ in
       "garuda-linux/themes-and-settings/artwork/garuda-wallpapers-honeycombs" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Garuda Linux wallpapers, honeycombs edition";
-        name = "garuda-wallpapers-honeycombs";
+        description = "Garuda Linux wallpapers, honeycombs edition.";
+        name = "Garuda Wallpapers Honeycombs";
+        topics = [
+          "garuda-linux"
+          "wallpapers"
+        ];
         protected_branches = {
           main = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/grub-theme-garuda" = project // {
-        description = "GRUB theme for Garuda Linux";
-        name = "grub-theme-garuda";
+        description = "GRUB theme for Garuda Linux.";
+        name = "GRUB Theme Garuda";
+        topics = [
+          "garuda-linux"
+          "grub-theme"
+        ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/grub-theme-garuda-dr460nized" = project // {
         ci_config_path = "";
-        description = "Custom GRUB theme featuring dragons";
-        name = "grub-theme-garuda-dr460nized";
+        description = "GRUB theme for Garuda Linux, featuring dragons.";
+        name = "GRUB Theme Garuda Dr460nized";
+        topics = [
+          "dr460nized"
+          "garuda-linux"
+          "grub-theme"
+        ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/plymouth-theme-dr460nized" = project // {
         ci_config_path = "";
-        description = "Plymouth theme for Garuda Linux (dr460nized)";
-        name = "plymouth-theme-dr460nized";
+        description = "Plymouth theme for Garuda Linux (dr460nized).";
+        name = "Plymouth Theme Dr460nized";
+        topics = [
+          "dr460nized"
+          "garuda-linux"
+          "plymouth-theme"
+        ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/plymouth-theme-garuda" = project // {
-        description = "Plymouth theme for Garuda Linux";
-        name = "plymouth-theme-garuda";
+        description = "Plymouth theme for Garuda Linux.";
+        name = "Plymouth Theme Garuda";
+        topics = [
+          "garuda-linux"
+          "plymouth-theme"
+        ];
         protected_branches = {
           master = branch { };
         };
@@ -644,32 +759,52 @@ in
       "garuda-linux/themes-and-settings/artwork/plymouth-theme-garuda-bgrt" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Plymouth theme using UEFI logo";
-        name = "plymouth-theme-garuda-bgrt";
+        description = "Plymouth theme for Garuda Linux, using the UEFI logo.";
+        name = "Plymouth Theme Garuda BGRT";
+        topics = [
+          "bgrt"
+          "garuda-linux"
+          "plymouth-theme"
+        ];
         protected_branches = {
           main = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/plymouth-theme-garuda-purple" = project // {
         ci_config_path = "";
-        description = "Plymouth theme for Garuda Linux (purple)";
-        name = "plymouth-theme-garuda-purple";
+        description = "Plymouth theme for Garuda Linux (purple).";
+        name = "Plymouth Theme Garuda Purple";
+        topics = [
+          "garuda-linux"
+          "plymouth-theme"
+        ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/plymouth-theme-mokka" = project // {
         ci_config_path = "";
-        description = "Plymouth theme for Garuda Linux (mokka)";
-        name = "plymouth-theme-mokka";
+        description = "Plymouth theme for Garuda Linux (mokka).";
+        name = "Plymouth Theme Mokka";
+        topics = [
+          "garuda-linux"
+          "mokka"
+          "plymouth-theme"
+        ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/themes-and-settings/artwork/sddm-sweet" = project // {
+        description = "Mirror of the Sweet SDDM theme, including the Plasma 6 files only published on Pling.";
         ci_config_path = "";
         default_branch = "main";
-        name = "sddm-sweet";
+        name = "SDDM Sweet";
+        topics = [
+          "garuda-linux"
+          "mirror"
+          "sddm-theme"
+        ];
         protected_branches = {
           main = branch { force = true; };
         };
@@ -677,15 +812,19 @@ in
       "garuda-linux/themes-and-settings/garuda-wallpapers-contest-2026" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "";
+        description = "Garuda Linux wallpapers, 2026 contest edition.";
         name = "Garuda Wallpapers Contest 2026";
+        topics = [
+          "garuda-linux"
+          "wallpapers"
+        ];
         protected_branches = {
           main = branch { };
         };
       };
       "garuda-linux/themes-and-settings/settings/garuda-blackarch" = project // {
         ci_config_path = "";
-        description = "BlackArch settings for Garuda Linux";
+        description = "BlackArch settings for Garuda Linux.";
         name = "Garuda BlackArch";
         topics = [
           "blackarch"
@@ -697,8 +836,8 @@ in
         };
       };
       "garuda-linux/themes-and-settings/settings/garuda-browser-settings" = project // {
-        description = "Browser settings for Garuda Linux";
-        name = "Garuda browser settings";
+        description = "Browser settings for Garuda Linux.";
+        name = "Garuda Browser Settings";
         topics = [
           "browser"
           "garuda-linux"
@@ -710,8 +849,8 @@ in
       };
       "garuda-linux/themes-and-settings/settings/garuda-bspwm-settings" = project // {
         ci_config_path = "";
-        description = "BSPWM settings for Garuda Linux";
-        name = "Garuda BSPWM settings";
+        description = "bspwm settings for Garuda Linux.";
+        name = "Garuda bspwm Settings";
         topics = [
           "bspwm"
           "dotfiles"
@@ -723,8 +862,8 @@ in
       };
       "garuda-linux/themes-and-settings/settings/garuda-cinnamon-settings" = project // {
         ci_config_path = "";
-        description = "Cinnamon settings for Garuda Linux";
-        name = "Garuda Cinnamon settings";
+        description = "Cinnamon settings for Garuda Linux.";
+        name = "Garuda Cinnamon Settings";
         topics = [
           "cinnamon"
           "dotfiles"
@@ -736,8 +875,8 @@ in
       };
       "garuda-linux/themes-and-settings/settings/garuda-common-settings" = project // {
         ci_config_path = "";
-        description = "Common settings (all editions) for Garuda Linux";
-        name = "Garuda common settings";
+        description = "Common settings of all Garuda Linux editions.";
+        name = "Garuda Common Settings";
         topics = [
           "common"
           "garuda-linux"
@@ -750,8 +889,13 @@ in
       "garuda-linux/themes-and-settings/settings/garuda-cosmic-settings" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Settings for Garuda COSMIC edition.";
-        name = "Garuda Cosmic Settings";
+        description = "COSMIC settings for Garuda Linux.";
+        name = "Garuda COSMIC Settings";
+        topics = [
+          "cosmic"
+          "dotfiles"
+          "garuda-linux"
+        ];
         protected_branches = {
           main = branch { };
         };
@@ -760,7 +904,7 @@ in
         allow_merge_on_skipped_pipeline = true;
         ci_config_path = "";
         default_branch = "main";
-        description = "Dr460nized settings for Garuda Linux";
+        description = "Dr460nized settings for Garuda Linux.";
         issue_branch_template = "";
         name = "Garuda Dr460nized";
         suggestion_commit_message = "";
@@ -774,8 +918,13 @@ in
         };
       };
       "garuda-linux/themes-and-settings/settings/garuda-gnome-settings" = project // {
-        description = "GNOME settings for Garuda Linux";
-        name = "Garuda GNOME settings";
+        description = "GNOME settings for Garuda Linux.";
+        name = "Garuda GNOME Settings";
+        topics = [
+          "dotfiles"
+          "garuda-linux"
+          "gnome"
+        ];
         protected_branches = {
           master = branch { };
         };
@@ -783,7 +932,7 @@ in
       "garuda-linux/themes-and-settings/settings/garuda-hyprland-settings" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Hyprland settings for Garuda Linux";
+        description = "Hyprland settings for Garuda Linux.";
         name = "Garuda Hyprland Settings";
         topics = [
           "dotfiles"
@@ -795,8 +944,8 @@ in
         };
       };
       "garuda-linux/themes-and-settings/settings/garuda-i3-settings" = project // {
-        description = "i3 settings for Garuda Linux";
-        name = "Garuda i3 settings";
+        description = "i3 settings for Garuda Linux.";
+        name = "Garuda i3 Settings";
         topics = [
           "dotfiles"
           "garuda-linux"
@@ -807,8 +956,8 @@ in
         };
       };
       "garuda-linux/themes-and-settings/settings/garuda-lxqt-kwin-settings" = project // {
-        description = "LXQT-Kwin settings for Garuda Linux";
-        name = "Garuda LXQt-Kwin settings";
+        description = "LXQt-KWin settings for Garuda Linux.";
+        name = "Garuda LXQt-KWin Settings";
         topics = [
           "dotfiles"
           "garuda-linux"
@@ -820,8 +969,8 @@ in
       };
       "garuda-linux/themes-and-settings/settings/garuda-mate-settings" = project // {
         ci_config_path = "";
-        description = "MATE settings for Garuda Linux\r\n";
-        name = "Garuda MATE settings";
+        description = "MATE settings for Garuda Linux.";
+        name = "Garuda MATE Settings";
         topics = [
           "dotfiles"
           "garuda-linux"
@@ -834,7 +983,7 @@ in
       "garuda-linux/themes-and-settings/settings/garuda-mokka" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Mokka settings for Garuda Linux";
+        description = "Mokka settings for Garuda Linux.";
         name = "Garuda Mokka";
         topics = [
           "dotfiles"
@@ -847,8 +996,8 @@ in
       };
       "garuda-linux/themes-and-settings/settings/garuda-qtile-settings" = project // {
         ci_config_path = "";
-        description = "Qtile settings for Garuda Linux";
-        name = "Garuda Qtile settings";
+        description = "Qtile settings for Garuda Linux.";
+        name = "Garuda Qtile Settings";
         topics = [
           "dotfiles"
           "garuda-linux"
@@ -857,8 +1006,8 @@ in
       };
       "garuda-linux/themes-and-settings/settings/garuda-sway-settings" = project // {
         ci_config_path = "";
-        description = "Sway settings for Garuda Linux";
-        name = "Garuda Sway settings";
+        description = "Sway settings for Garuda Linux.";
+        name = "Garuda Sway Settings";
         topics = [
           "dotfiles"
           "garuda-linux"
@@ -870,20 +1019,20 @@ in
       };
       "garuda-linux/themes-and-settings/settings/garuda-wayfire-settings" = project // {
         ci_config_path = "";
-        description = "Wayfire settings for Garuda Linux";
-        name = "Garuda Wayfire settings";
+        description = "Wayfire settings for Garuda Linux.";
+        name = "Garuda Wayfire Settings";
         topics = [
-          "Wayfire"
           "dotfiles"
           "garuda-linux"
+          "Wayfire"
         ];
         protected_branches = {
           master = branch { };
         };
       };
       "garuda-linux/themes-and-settings/settings/garuda-xfce-settings" = project // {
-        description = "XFCE settings for Garuda Linux";
-        name = "Garuda XFCE settings";
+        description = "Xfce settings for Garuda Linux.";
+        name = "Garuda Xfce Settings";
         topics = [
           "dotfiles"
           "garuda-linux"
@@ -896,8 +1045,8 @@ in
       "garuda-linux/themes-and-settings/settings/performance-tweaks" = project // {
         telegram = null;
         ci_config_path = "";
-        description = "Performance tweaks for and Garuda Linux";
-        name = "Performance tweaks";
+        description = "Performance tweaks for Garuda Linux.";
+        name = "Performance Tweaks";
         topics = [
           "garuda-linux"
           "performance"
@@ -910,8 +1059,8 @@ in
       "garuda-linux/themes-and-settings/settings/powersave-tweaks" = project // {
         telegram = null;
         ci_config_path = "";
-        description = "Powersave tweaks for Garuda Linux";
-        name = "Powersave tweaks";
+        description = "Power saving tweaks for Garuda Linux.";
+        name = "Powersave Tweaks";
         topics = [
           "garuda-linux"
           "powersave"
@@ -923,8 +1072,14 @@ in
       };
       "garuda-linux/tools/buildiso-docker" = project // {
         ci_config_path = "";
-        description = "Garuda Linux's garuda-tools for building ISOs in a docker container";
+        description = "garuda-tools for building ISOs in a Docker container.";
         name = "Buildiso Docker";
+        topics = [
+          "buildiso"
+          "docker"
+          "garuda-linux"
+          "iso"
+        ];
         protected_branches = {
           master = branch { force = true; };
         };
@@ -932,12 +1087,13 @@ in
       "garuda-linux/tools/chaotic-manager" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Our new Chaotic-AUR 4.0 infra build tools (https://chaotic-manager.pages.dev)";
+        description = "Build tools of the Chaotic-AUR 4.0 infrastructure, described in its [documentation](https://chaotic-manager.pages.dev).";
         name = "Chaotic Manager";
         topics = [
-          "build system"
+          "build-system"
           "chaotic-aur"
           "docker"
+          "garuda-linux"
         ];
         protected_branches = {
           main = branch {
@@ -950,8 +1106,13 @@ in
       "garuda-linux/tools/chaotic-portable-builder" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "A simple chaotic-v4 infrastructure compatible local/test builder using podman.";
+        description = "A simple local and test builder using Podman, compatible with the Chaotic-AUR 4.0 infrastructure.";
         name = "Chaotic Portable Builder";
+        topics = [
+          "chaotic-aur"
+          "garuda-linux"
+          "podman"
+        ];
         protected_branches = {
           main = branch { };
         };
@@ -973,7 +1134,7 @@ in
       "garuda-linux/tools/garuda-ng" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "This is the Angular component library used for creating websites or other web-related things. CI operating on GitHub actions due to historical reasons.";
+        description = "Angular component library of the Garuda Linux websites, described in its [documentation](https://garuda-ng.pages.dev). CI runs on GitHub Actions for historical reasons.";
         issue_branch_template = "";
         name = "Garuda Angular Components";
         topics = [
@@ -987,15 +1148,25 @@ in
         };
       };
       "garuda-linux/tools/garuda-tools" = project // {
-        description = "Tools for building Garuda Linux iso";
+        description = "Tools for building Garuda Linux ISOs.";
         name = "Garuda Tools";
+        topics = [
+          "buildiso"
+          "garuda-linux"
+          "iso"
+        ];
         protected_branches = {
           master = branch { force = true; };
         };
       };
       "garuda-linux/tools/garuda-tools-livecd" = project // {
-        description = "Garuda Linux livecd";
+        description = "Garuda Linux tools for live CDs.";
         name = "Garuda Tools LiveCD";
+        topics = [
+          "garuda-linux"
+          "iso"
+          "livecd"
+        ];
         protected_branches = {
           master = branch { };
         };
@@ -1003,10 +1174,11 @@ in
       "garuda-linux/tools/gitlab-ci-commons" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Common CI templates to be imported into our repositories, mainly for deduplication and reducing workload when changes to all of them are required.";
+        description = "Common CI templates imported by the Garuda Linux repositories.";
         name = "GitLab CI Commons";
         topics = [
           "cicd"
+          "garuda-linux"
           "gitlab-ci"
           "template"
         ];
@@ -1041,8 +1213,8 @@ in
       "garuda-linux/tools/iso-profiles" = project // {
         build_timeout = 14400;
         ci_config_path = "";
-        description = "ISO profiles for Garuda Linux";
-        name = "ISO profiles";
+        description = "ISO profiles for Garuda Linux.";
+        name = "ISO Profiles";
         topics = [
           "buildiso"
           "garuda-linux"
@@ -1059,7 +1231,12 @@ in
         ci_config_path = "";
         description = "Matterbridge fork which supports bridging into Discourse.";
         name = "Matterbridge";
-        topics = [ "matterbridge" ];
+        topics = [
+          "chat-bridge"
+          "discourse"
+          "garuda-linux"
+          "matterbridge"
+        ];
         push_rules = {
           commit_message_regex = "";
           prevent_secrets = false;
@@ -1082,11 +1259,13 @@ in
       "garuda-linux/tools/os-autoinst-distri-garuda" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "openQA test cases and needles used for automatically testing new Garuda ISO";
+        description = "openQA test cases and needles for automatically testing new Garuda Linux ISOs.";
         name = "openQA";
         topics = [
           "garuda-linux"
+          "iso"
           "openqa"
+          "testing"
         ];
         protected_branches = {
           main = branch { force = true; };
@@ -1100,6 +1279,7 @@ in
         topics = [
           "cicd"
           "dependency"
+          "garuda-linux"
           "renovate"
         ];
         protected_branches = {
@@ -1145,7 +1325,7 @@ in
       "garuda-linux/website/startpage-v2" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Garuda Linux startpage configuration (start.garudalinux.org)";
+        description = "Configuration of the [Garuda Linux startpage](https://start.garudalinux.org).";
         name = "Startpage v2";
         topics = [
           "angular"
@@ -1190,7 +1370,7 @@ in
       "garuda-linux/website/wiki-astro" = project // {
         ci_config_path = "";
         default_branch = "main";
-        description = "Wiki.js ported to Astro + Starlight. [Cloudflare pages deployment](https://wiki-astro-bi8.pages.dev).";
+        description = "Wiki.js ported to Astro and Starlight, deployed to [Cloudflare Pages](https://wiki-astro-bi8.pages.dev).";
         name = "Wiki Astro";
         topics = [
           "astro"

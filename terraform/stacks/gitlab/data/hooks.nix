@@ -20,9 +20,12 @@ in
   }) integrations;
 
   gitlab.teams."garuda-linux/teams/transifex" = {
+    name = "Transifex";
+    description = "Transifex service account, syncs translations of the connected projects.";
     service_accounts = [ "garuda-linux-transifex" ];
     projects = builtins.mapAttrs (_: _: "maintainer") integrations;
   };
+
   gitlab.service_accounts.garuda-linux-transifex = {
     name = "Transifex";
     groups.garuda-linux = "developer";

@@ -75,6 +75,8 @@ let
 
   team = types.submodule {
     options = {
+      name = mkOption { type = types.str; };
+      description = mkOption { type = types.str; };
       members = withDefault (types.listOf types.str) [ ];
 
       # Usernames of service accounts of the data, members of the team group as maintainer.

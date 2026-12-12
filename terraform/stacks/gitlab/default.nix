@@ -97,11 +97,20 @@ let
   ];
 
   # GitLab rejects updates to an archived project (403), so it must plan no change, not even archive_on_destroy.
+  # Only `archived` stays tracked, so un-archiving still works.
   pet =
     body:
-    lib.optionalAttrs (!(body.archived or false)) { archive_on_destroy = true; }
+    let
+      archived = body.archived or false;
+    in
+    lib.optionalAttrs (!archived) { archive_on_destroy = true; }
     // {
-      lifecycle.prevent_destroy = true;
+      lifecycle = {
+        prevent_destroy = true;
+      }
+      // lib.optionalAttrs archived {
+        ignore_changes = lib.remove "archived" (lib.attrNames body);
+      };
     }
     // body;
 
@@ -167,7 +176,7 @@ in
     in
     common.group
     // {
-      name = baseNameOf path;
+      inherit (t) name description;
       parent = dirOf path;
       visibility_level = "private";
       members = common.members {

@@ -56,7 +56,7 @@
     default_branch = "master";
     emails_enabled = true;
     environments_access_level = "enabled";
-    feature_flags_access_level = "enabled";
+    feature_flags_access_level = "disabled";
     forking_access_level = "enabled";
     group_runners_enabled = true;
     infrastructure_access_level = "enabled";
@@ -67,9 +67,9 @@
     merge_pipelines_enabled = false;
     merge_requests_access_level = "enabled";
     merge_trains_enabled = false;
-    model_experiments_access_level = "enabled";
-    model_registry_access_level = "enabled";
-    monitor_access_level = "enabled";
+    model_experiments_access_level = "disabled";
+    model_registry_access_level = "disabled";
+    monitor_access_level = "disabled";
     only_allow_merge_if_all_discussions_are_resolved = false;
     only_allow_merge_if_pipeline_succeeds = false;
     packages_enabled = true;
@@ -99,7 +99,7 @@
     remove_source_branch_after_merge = true;
     repository_access_level = "enabled";
     request_access_enabled = false;
-    requirements_access_level = "enabled";
+    requirements_access_level = "disabled";
     resolve_outdated_diff_discussions = false;
     security_and_compliance_access_level = "private";
     shared_runners_enabled = false;
