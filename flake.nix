@@ -337,7 +337,6 @@
         ./nixos/flake-module.nix
         ./terraform/flake-module.nix
         inputs.nix-topology.flakeModule
-        inputs.pre-commit-hooks.flakeModule
         inputs.treefmt-nix.flakeModule
       ];
       systems = [
