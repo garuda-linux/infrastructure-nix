@@ -243,7 +243,14 @@ in
       variables = {
         RENOVATE_TOKEN.token = "garuda-linux-renovate/renovate";
         RENOVATE_GITHUB_COM_TOKEN = fromSops { raw = false; };
-        RENOVATE_ALLOWED_COMMANDS = public "^bash packages/update-hashes\\.sh$";
+        # Renovate splits a value that is not JSON5 at commas
+        RENOVATE_ALLOWED_COMMANDS = public (
+          builtins.concatStringsSep "," [
+            "^bash packages/update-hashes\\.sh$"
+            "^bash ci/renovate-hashes\\.sh (shim|nix-direnv)$"
+            "^\\./scripts/update-website-hashes\\.sh$"
+          ]
+        );
         RENOVATE_EXTRA_FLAGS =
           public "--autodiscover=true --autodiscover-filter=!garuda-linux/tools/garuda-ng --onboarding=false"
           // {

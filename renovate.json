@@ -1,25 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "assignees": [
-    "dr460nf1r3"
-  ],
-  "commitMessageAction": "update",
   "extends": [
-    "config:recommended",
-    ":gitSignOff",
-    "group:recommended"
+    "local>garuda-linux/tools/gitlab-ci-commons//renovate/default"
   ],
-  "lockFileMaintenance": {
-    "automerge": true,
-    "enabled": true,
-    "extends": [
-      "schedule:weekly"
-    ]
-  },
-  "nix": {
-    "enabled": true
-  },
-  "reviewersFromCodeOwners": true,
   "customManagers": [
     {
       "customType": "regex",
