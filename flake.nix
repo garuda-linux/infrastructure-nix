@@ -113,6 +113,7 @@
     let
       perSystem =
         {
+          config,
           pkgs,
           self',
           system,
@@ -302,13 +303,8 @@
                 detect-private-keys.enable = true;
                 ripsecrets.enable = true;
                 treefmt = {
-                  enable = false;
-                  name = "treefmt";
-                  entry = "treefmt";
-                  types = [
-                    "text"
-                  ];
-                  pass_filenames = false;
+                  enable = true;
+                  packageOverrides.treefmt = config.treefmt.build.wrapper;
                 };
               };
               src = ./.;
