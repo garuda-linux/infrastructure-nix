@@ -77,18 +77,16 @@
     keys_stefan.flake = false;
 
     # Sources for custom applications and files
-    # TODO: https://github.com/NixOS/nix/pull/9163
     src-chaotic-portable-builder = {
       type = "gitlab";
-      owner = "garuda-linux";
-      repo = "tools%2Fchaotic-portable-builder";
+      owner = "garuda-linux%2Ftools";
+      repo = "chaotic-portable-builder";
       flake = false;
     };
-    # TODO: https://github.com/NixOS/nix/pull/9163
     src-buildiso = {
       type = "gitlab";
-      owner = "garuda-linux";
-      repo = "tools%2Fbuildiso-docker";
+      owner = "garuda-linux%2Ftools";
+      repo = "buildiso-docker";
       flake = false;
     };
     src-cloudflare-ipv4 = {

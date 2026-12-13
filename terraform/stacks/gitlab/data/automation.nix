@@ -1,7 +1,6 @@
 let
   scheduled = [
     "garuda-linux/applications/linux-garuda"
-    "garuda-linux/applications/toolbox"
     "garuda-linux/changelogs"
     "garuda-linux/garuda-nix"
     "garuda-linux/pkgbuilds"
@@ -38,6 +37,19 @@ let
   main = "refs/heads/main";
   berlin = "Europe/Berlin";
   vienna = "Europe/Vienna";
+
+  public = value: {
+    inherit value;
+    masked = false;
+  };
+
+  fromSops = attrs: { secret = true; } // attrs;
+
+  # SSH keys cannot be masked.
+  sshKey = fromSops {
+    masked = false;
+    raw = false;
+  };
 
   tag.create_access_level = "maintainer";
   writeRepository = [ "write_repository" ];
@@ -119,13 +131,20 @@ in
 
   gitlab.projects = {
     "garuda-linux/applications/linux-garuda" = {
-      variables.ACCESS_TOKEN = {
-        token = "garuda-linux-ci/linux-garuda";
-        hidden = true;
-      };
+      variables =
+        let
+          ci = {
+            token = "garuda-linux-ci/linux-garuda";
+            hidden = true;
+          };
+        in
+        {
+          ACCESS_TOKEN = ci;
+          # For glab release create, which reads GITLAB_TOKEN.
+          GITLAB_TOKEN = ci;
+        };
       schedules.Update = schedule true "23 21 * * *" berlin main;
     };
-    "garuda-linux/applications/toolbox".schedules.Renovate = schedule true "54 14 * * 2" berlin main;
     "garuda-linux/changelogs" = {
       variables.CI_GIT_TOKEN.token = "garuda-linux-ci/changelogs";
       schedules."Update Upcoming.md" = schedule true "10 0 * * 4" berlin "refs/heads/master";
@@ -137,19 +156,49 @@ in
         description = "Push to cf-pages";
       };
     };
-    "garuda-linux/firedragon/firedragon13".protected_tags."v*" = tag;
+    "garuda-linux/firedragon/firedragon13" = {
+      protected_tags."v*" = tag;
+      variables.BUILDX_NO_DEFAULT_ATTESTATIONS = public "1" // {
+        protected = false;
+        description = "https://forum.gitlab.com/t/started-yesterday-docker-push-error-from-registry-blob-unknown-to-registry/134733/3";
+      };
+    };
     "garuda-linux/garuda-nix" = {
-      variables.ACCESS_TOKEN = {
-        token = "garuda-linux-ci/garuda-nix";
-        raw = false;
+      variables = {
+        ACCESS_TOKEN = {
+          token = "garuda-linux-ci/garuda-nix";
+          raw = false;
+        };
+        GITLAB_TOKEN = {
+          token = "garuda-linux-ci/garuda-nix";
+          hidden = true;
+        };
+        DEPLOY_PORT = public "210";
+        DEPLOY_HOST = fromSops { };
+        DEPLOY_USER = fromSops { };
+        DEPLOY_PATH = fromSops { };
+        DEPLOY_KEY = fromSops {
+          protected = false;
+          masked = false;
+          variable_type = "file";
+        };
       };
       schedules."Daily flake update" = schedule true "0 6 * * *" vienna main;
     };
     "garuda-linux/pkgbuilds" = {
-      variables.ACCESS_TOKEN = {
-        token = "garuda-linux-ci/pkgbuilds";
-        hidden = true;
-        description = "Access token labeled CI";
+      variables = {
+        ACCESS_TOKEN = {
+          token = "garuda-linux-ci/pkgbuilds";
+          hidden = true;
+          description = "Access token labeled CI";
+        };
+        DEPLOY_KEY = sshKey;
+        AUR_KEY = sshKey;
+        REDIS_PASSWORD = fromSops { raw = false; };
+        GITHUB_TOKEN = fromSops {
+          hidden = true;
+          description = "call the builders";
+        };
       };
       schedules = {
         "Update packages" = runSchedule "" (schedule true "*/30 * * * *" berlin main);
@@ -172,13 +221,34 @@ in
         main;
     "garuda-linux/tools/image-builder" = {
       protected_tags."*" = tag;
+      # The Secure Boot keys SB_* stay unmanaged.
+      variables = {
+        OPENQA_HOST = public "https://openqa.garudalinux.org";
+        OPENQA_DISTRI_URL = public "https://gitlab.com/garuda-linux/tools/os-autoinst-distri-garuda.git";
+        OPENQA_DISTRI_REF = public "main";
+        OPENQA_API_KEY = fromSops { };
+        OPENQA_API_SECRET = fromSops { };
+        OPENQA_TS_AUTHKEY = fromSops { };
+      };
       schedules."openQA update" = withInputs { only_openqa_image = "true"; } (
         schedule true "8 17 * * 0" berlin main
       );
     };
+    "garuda-linux/tools/iso-profiles" = {
+      variables.DEPLOY_KEY = sshKey // {
+        protected = false;
+      };
+    };
     "garuda-linux/tools/renovate-runner" = {
-      variables.RENOVATE_TOKEN = {
-        token = "garuda-linux-renovate/renovate";
+      variables = {
+        RENOVATE_TOKEN.token = "garuda-linux-renovate/renovate";
+        RENOVATE_GITHUB_COM_TOKEN = fromSops { raw = false; };
+        RENOVATE_ALLOWED_COMMANDS = public "^bash packages/update-hashes\\.sh$";
+        RENOVATE_EXTRA_FLAGS =
+          public "--autodiscover=true --autodiscover-filter=!garuda-linux/tools/garuda-ng --onboarding=false"
+          // {
+            raw = false;
+          };
       };
       schedules."Renovate Schedule" = schedule true "58 5 * * *" berlin main;
     };

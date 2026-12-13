@@ -1,8 +1,13 @@
 # Terraform
 
-OpenTofu configuration of the GitHub organisation [garuda-linux](https://github.com/garuda-linux), the GitLab group
-[garuda-linux](https://gitlab.com/garuda-linux) and the Cloudflare zones `garudalinux.com`, `garudalinux.net` and
-`garudalinux.org`, and the Hetzner Storage Box. It is written in Nix and rendered to JSON with [terranix](https://terranix.org).
+OpenTofu configuration of:
+
+- the GitHub organisation [garuda-linux](https://github.com/garuda-linux)
+- the GitLab group [garuda-linux](https://gitlab.com/garuda-linux)
+- the Cloudflare zones `garudalinux.com`, `garudalinux.net` and `garudalinux.org`
+- the Hetzner Storage Box
+
+It is written in Nix and rendered to JSON with [terranix](https://terranix.org).
 
 ## Layout
 
@@ -55,10 +60,10 @@ and deploy.
 ### Stack hetzner
 
 `hetzner.storageBoxes.<name>` in `data/storage-boxes.nix` holds the Storage Boxes of the Hetzner project, with their
-access settings and snapshot plan. The provider talks to `api.hetzner.com`, not to the Cloud API, but takes the
-same project token, `TF_VAR_hcloud_token` in `secrets/terraform-hetzner.yaml`. The main account passwords are
-`TF_VAR_storage_box_passwords` in the same file, a JSON object by box name. Terraform sets the password on every
-apply that changes it.
+access settings and snapshot plan. Storage Boxes are served by `api.hetzner.com`, not by the Cloud API, but the
+Cloud project token works there: `TF_VAR_hcloud_token` in `secrets/terraform-hetzner.yaml`. The same file holds the
+main account passwords as `TF_VAR_storage_box_passwords`, a JSON object keyed by box name. When a password changes
+there, the next apply sets it on the box.
 
 A box has `prevent_destroy` and `delete_protection`. Its `ssh_keys` are ignored, because the API cannot change them
 and the provider would replace the box, with all its data. Add keys to `.ssh/authorized_keys` on the box instead.
@@ -124,7 +129,14 @@ is shared to.
 - `gitlab.service_accounts.<username>`: service accounts with their tokens. `garuda-linux-ci` holds one token per
   project for CI pushes and releases. Renovate and the scheduler have their own account.
 - `gitlab.teams.<path>.service_accounts`: gives service accounts their project access through a team, like people.
-- `variables.<key>` of a project: a CI/CD variable holding `token = "<service account>/<token>"`.
+- `variables.<key>` of a project: a CI/CD variable with one of:
+  - `token = "<service account>/<token>"`
+  - `value`, for values that are not secret, such as `RENOVATE_ALLOWED_COMMANDS`
+  - `secret = true`, for a value from outside GitLab. The value is `<project>.<key>` in
+    `secrets/terraform-gitlab-ci.yaml`, which the `carlpett/sops` provider decrypts at plan time, so every
+    `tf gitlab plan` needs your sops key. Change it with `sops set secrets/terraform-gitlab-ci.yaml '["<project>"]["<key>"]' '"<value>"'`, then apply.
+
+  The Secure Boot keys `SB_*` of image-builder stay unmanaged.
 - `schedules.<description>` of a project: a pipeline schedule, owned by the `gitlab.scheduler` account. Set its CI
   inputs in `inputs`, because an apply clears inputs missing from the data.
 - `protected_tags.<pattern>` and `job_token_allowlist` of a project.

@@ -377,14 +377,14 @@
       "locked": {
         "lastModified": 1786992909,
         "narHash": "sha256-y9yvjyF4t7qhKKe8Kv9iI3NvPU+qUeeLPpBzrg1D0HY=",
-        "owner": "garuda-linux",
-        "repo": "tools%2Fbuildiso-docker",
+        "owner": "garuda-linux%2Ftools",
+        "repo": "buildiso-docker",
         "rev": "d27c08d5d870732a0e7c9602592af34ce8e2de8f",
         "type": "gitlab"
       },
       "original": {
-        "owner": "garuda-linux",
-        "repo": "tools%2Fbuildiso-docker",
+        "owner": "garuda-linux%2Ftools",
+        "repo": "buildiso-docker",
         "type": "gitlab"
       }
     },
@@ -393,14 +393,14 @@
       "locked": {
         "lastModified": 1771171900,
         "narHash": "sha256-3jGHrZexQm7XKp7s8YlYFRkPp/7N+Hmmb5dZu4sHV5I=",
-        "owner": "garuda-linux",
-        "repo": "tools%2Fchaotic-portable-builder",
+        "owner": "garuda-linux%2Ftools",
+        "repo": "chaotic-portable-builder",
         "rev": "49a2dfaed17586b15d8aeb2025220f999bec6b26",
         "type": "gitlab"
       },
       "original": {
-        "owner": "garuda-linux",
-        "repo": "tools%2Fchaotic-portable-builder",
+        "owner": "garuda-linux%2Ftools",
+        "repo": "chaotic-portable-builder",
         "type": "gitlab"
       }
     },

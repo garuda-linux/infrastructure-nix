@@ -248,6 +248,16 @@ in
       assertion = schedules == { } || scheduler != null;
       message = "gitlab: pipeline schedules need `gitlab.scheduler`.";
     }
+    (bad "variables without exactly one of token, value and secret" (
+      lib.filterAttrs (
+        _: e:
+        lib.count lib.id [
+          (e.value.token != null)
+          (e.value.value != null)
+          e.value.secret
+        ] != 1
+      ) variables
+    ))
     (bad "runners naming no group of the data" (
       lib.mapAttrs (name: r: { key = "${name} in ${r.group}"; }) (
         lib.filterAttrs (_: r: !(groups ? ${r.group})) runners
@@ -264,6 +274,11 @@ in
       '';
     }) runners
   );
+
+  # Relative to terraform/.build/gitlab, where tf runs tofu.
+  data = lib.mkIf (lib.any (e: e.value.secret) (lib.attrValues variables)) {
+    sops_file.ci_variables.source_file = "\${path.root}/../../../secrets/terraform-gitlab-ci.yaml";
+  };
 
   variable = {
     gitlab_token = tf.secret "GitLab token of the terraform service account, Owner of the group. From sops (TF_VAR_gitlab_token).";
@@ -410,11 +425,17 @@ in
 
     gitlab_project_variable = lib.mapAttrs (
       _: e:
-      tf.body [ "adopt" "token" ] e.value
+      tf.body [ "adopt" "token" "value" "secret" ] e.value
       // {
         project = project e.parent "id";
         key = e.k;
-        value = tokenOf e.parent e.value.token;
+        value =
+          if e.value.token != null then
+            tokenOf e.parent e.value.token
+          else if e.value.secret then
+            "\${data.sops_file.ci_variables.data[\"${e.parent}.${e.k}\"]}"
+          else
+            tf.escape e.value.value;
       }
     ) variables;
 
@@ -456,6 +477,11 @@ in
         description = e.k;
         take_ownership = true;
         provider = onScheduler;
+
+        # The scheduler reaches the project through a team share, so the schedule must be deleted before the share.
+        depends_on = map (n: "gitlab_project_share_group.${n}") (
+          lib.attrNames (lib.filterAttrs (_: s: s.path == e.parent) projectShares)
+        );
       }
     ) schedules;
   };

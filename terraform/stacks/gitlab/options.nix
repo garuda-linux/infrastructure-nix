@@ -14,21 +14,18 @@ let
       inherit adopt;
       user_id = mkOption { type = types.int; };
       access_level = mkOption {
-        type = types.enum [
-          "no one"
-          "minimal"
-          "guest"
-          "planner"
-          "reporter"
-          "developer"
-          "maintainer"
-          "owner"
-        ];
+        type = types.enum (
+          [
+            "no one"
+            "minimal"
+          ]
+          ++ levels
+        );
       };
     };
   }) "Direct members by login.";
 
-  level = types.enum [
+  levels = [
     "guest"
     "planner"
     "reporter"
@@ -36,6 +33,8 @@ let
     "maintainer"
     "owner"
   ];
+
+  level = types.enum levels;
 
   # Replaced 30 days before it expires, by the first apply in that window.
   token = types.submodule {
@@ -52,7 +51,12 @@ let
       inherit adopt;
 
       # An access token of the same project, or "<service account>/<token>".
-      token = mkOption { type = types.str; };
+      token = withDefault (types.nullOr types.str) null;
+      # A literal value. infra-nix is public, so only for values that are not secret.
+      value = withDefault (types.nullOr types.str) null;
+      # The value is <project>.<key> in secrets/terraform-gitlab-ci.yaml.
+      secret = withDefault types.bool false;
+
       masked = withDefault types.bool true;
       protected = withDefault types.bool true;
       hidden = withDefault types.bool false;
@@ -106,6 +110,11 @@ let
     options = { inherit adopt; };
   };
 
+  adoptable = types.submodule {
+    freeformType = tf.freeform;
+    options = { inherit adopt id; };
+  };
+
   # Arguments without an option here are passed to gitlab_group as they are.
   group = types.submodule (
     { name, ... }:
@@ -139,15 +148,9 @@ let
         job_token_allowlist = withDefault (types.nullOr (types.listOf types.str)) null;
         protected_tags = keyed protection "gitlab_tag_protection arguments by tag pattern.";
         access_tokens = keyed token "Project access tokens by name.";
-        variables = keyed variable "CI/CD variables by key, holding a token Terraform creates.";
-        schedules = keyed (types.submodule {
-          freeformType = tf.freeform;
-          options = { inherit adopt id; };
-        }) "Pipeline schedules by description, owned by the scheduler service account.";
-        hooks = keyed (types.submodule {
-          freeformType = tf.freeform;
-          options = { inherit adopt id; };
-        }) "gitlab_project_hook arguments by name.";
+        variables = keyed variable "CI/CD variables by key.";
+        schedules = keyed adoptable "Pipeline schedules by description, owned by the scheduler service account.";
+        hooks = keyed adoptable "gitlab_project_hook arguments by name.";
 
         # gitlab_project_integration_telegram arguments, without the bot token.
         telegram = withDefault (types.nullOr tf.freeform) null;

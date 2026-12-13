@@ -11,7 +11,10 @@ let
       p.hashicorp_time
     ];
     github = p: [ p.integrations_github ];
-    gitlab = p: [ p.gitlabhq_gitlab ];
+    gitlab = p: [
+      p.gitlabhq_gitlab
+      p.carlpett_sops
+    ];
     hetzner = p: [
       p.hetznercloud_hcloud
       p.hashicorp_random
