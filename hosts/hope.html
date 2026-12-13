@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-e369233e.js";
+            window.path_to_searchindex_js = "../searchindex-740c203c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b88a1b18.js"></script>
@@ -374,6 +374,9 @@ in
           ];
           needsDocker = true;
           needsKvm = true;
+
+          # QEMU of the openQA encrypted scenario of image-builder renders virgl on the iGPU
+          needsGpu = true;
 
           # The Lima and VM disk step of image-builder mounts loop partitions
           needsLoopPartitions = true;

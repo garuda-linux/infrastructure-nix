@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-e369233e.js";
+            window.path_to_searchindex_js = "searchindex-740c203c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b88a1b18.js"></script>
@@ -4713,6 +4713,9 @@ in
           needsDocker = true;
           needsKvm = true;
 
+          # QEMU of the openQA encrypted scenario of image-builder renders virgl on the iGPU
+          needsGpu = true;
+
           # The Lima and VM disk step of image-builder mounts loop partitions
           needsLoopPartitions = true;
 
@@ -5818,9 +5821,14 @@ build and version information, which feeds the “Host fleet” panel, and is on
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="terraform"><a class="header" href="#terraform">Terraform</a></h1>
-<p>OpenTofu configuration of the GitHub organisation <a href="https://github.com/garuda-linux">garuda-linux</a>, the GitLab group
-<a href="https://gitlab.com/garuda-linux">garuda-linux</a> and the Cloudflare zones <code>garudalinux.com</code>, <code>garudalinux.net</code> and
-<code>garudalinux.org</code>, and the Hetzner Storage Box. It is written in Nix and rendered to JSON with <a href="https://terranix.org">terranix</a>.</p>
+<p>OpenTofu configuration of:</p>
+<ul>
+<li>the GitHub organisation <a href="https://github.com/garuda-linux">garuda-linux</a></li>
+<li>the GitLab group <a href="https://gitlab.com/garuda-linux">garuda-linux</a></li>
+<li>the Cloudflare zones <code>garudalinux.com</code>, <code>garudalinux.net</code> and <code>garudalinux.org</code></li>
+<li>the Hetzner Storage Box</li>
+</ul>
+<p>It is written in Nix and rendered to JSON with <a href="https://terranix.org">terranix</a>.</p>
 <h2 id="layout"><a class="header" href="#layout">Layout</a></h2>
 <pre><code class="language-text">terraform/stacks/&lt;stack&gt;/
 ├── data/&lt;name&gt;.nix              # the stack's public data, one module per organisation, zone or group
@@ -5864,10 +5872,10 @@ apply at least once a month. If no apply runs for 90 days, the hosts fail their 
 and deploy.</p>
 <h3 id="stack-hetzner"><a class="header" href="#stack-hetzner">Stack hetzner</a></h3>
 <p><code>hetzner.storageBoxes.&lt;name&gt;</code> in <code>data/storage-boxes.nix</code> holds the Storage Boxes of the Hetzner project, with their
-access settings and snapshot plan. The provider talks to <code>api.hetzner.com</code>, not to the Cloud API, but takes the
-same project token, <code>TF_VAR_hcloud_token</code> in <code>secrets/terraform-hetzner.yaml</code>. The main account passwords are
-<code>TF_VAR_storage_box_passwords</code> in the same file, a JSON object by box name. Terraform sets the password on every
-apply that changes it.</p>
+access settings and snapshot plan. Storage Boxes are served by <code>api.hetzner.com</code>, not by the Cloud API, but the
+Cloud project token works there: <code>TF_VAR_hcloud_token</code> in <code>secrets/terraform-hetzner.yaml</code>. The same file holds the
+main account passwords as <code>TF_VAR_storage_box_passwords</code>, a JSON object keyed by box name. When a password changes
+there, the next apply sets it on the box.</p>
 <p>A box has <code>prevent_destroy</code> and <code>delete_protection</code>. Its <code>ssh_keys</code> are ignored, because the API cannot change them
 and the provider would replace the box, with all its data. Add keys to <code>.ssh/authorized_keys</code> on the box instead.</p>
 <p><code>subaccounts.&lt;host&gt;</code> creates one subaccount per host, chrooted to <code>hosts/&lt;host&gt;</code>, so a host can only reach its own
@@ -5912,13 +5920,31 @@ build fails if a share names an unknown or archived path, or if a team member is
 is shared to.</p>
 <p><code>data/automation.nix</code> holds what CI and bots use:</p>
 <ul>
-<li><code>gitlab.service_accounts.&lt;username&gt;</code>: service accounts with their tokens. <code>garuda-linux-ci</code> holds one token per
-project for CI pushes and releases. Renovate and the scheduler have their own account.</li>
-<li><code>gitlab.teams.&lt;path&gt;.service_accounts</code>: gives service accounts their project access through a team, like people.</li>
-<li><code>variables.&lt;key&gt;</code> of a project: a CI/CD variable holding <code>token = "&lt;service account&gt;/&lt;token&gt;"</code>.</li>
-<li><code>schedules.&lt;description&gt;</code> of a project: a pipeline schedule, owned by the <code>gitlab.scheduler</code> account. Set its CI
-inputs in <code>inputs</code>, because an apply clears inputs missing from the data.</li>
-<li><code>protected_tags.&lt;pattern&gt;</code> and <code>job_token_allowlist</code> of a project.</li>
+<li>
+<p><code>gitlab.service_accounts.&lt;username&gt;</code>: service accounts with their tokens. <code>garuda-linux-ci</code> holds one token per
+project for CI pushes and releases. Renovate and the scheduler have their own account.</p>
+</li>
+<li>
+<p><code>gitlab.teams.&lt;path&gt;.service_accounts</code>: gives service accounts their project access through a team, like people.</p>
+</li>
+<li>
+<p><code>variables.&lt;key&gt;</code> of a project: a CI/CD variable with one of:</p>
+<ul>
+<li><code>token = "&lt;service account&gt;/&lt;token&gt;"</code></li>
+<li><code>value</code>, for values that are not secret, such as <code>RENOVATE_ALLOWED_COMMANDS</code></li>
+<li><code>secret = true</code>, for a value from outside GitLab. The value is <code>&lt;project&gt;.&lt;key&gt;</code> in
+<code>secrets/terraform-gitlab-ci.yaml</code>, which the <code>carlpett/sops</code> provider decrypts at plan time, so every
+<code>tf gitlab plan</code> needs your sops key. Change it with <code>sops set secrets/terraform-gitlab-ci.yaml '["&lt;project&gt;"]["&lt;key&gt;"]' '"&lt;value&gt;"'</code>, then apply.</li>
+</ul>
+<p>The Secure Boot keys <code>SB_*</code> of image-builder stay unmanaged.</p>
+</li>
+<li>
+<p><code>schedules.&lt;description&gt;</code> of a project: a pipeline schedule, owned by the <code>gitlab.scheduler</code> account. Set its CI
+inputs in <code>inputs</code>, because an apply clears inputs missing from the data.</p>
+</li>
+<li>
+<p><code>protected_tags.&lt;pattern&gt;</code> and <code>job_token_allowlist</code> of a project.</p>
+</li>
 </ul>
 <p>The <code>garuda-linux-tf</code> service account that Terraform runs as stays outside the data. It is a direct Owner of
 <code>garuda-linux</code>, and its token is <code>TF_VAR_gitlab_token</code> in <code>secrets/terraform-gitlab.yaml</code>. Managing it from the stack
