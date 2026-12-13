@@ -5,7 +5,7 @@ hash_of() {
   grep -m1 -oE 'got:[[:space:]]*sha256-[A-Za-z0-9+/=]+' | sed -E 's/^got:[[:space:]]*//'
 }
 
-for pkg in garuda-website garuda-startpage; do
+for pkg in garuda-website; do
   file="pkgs/$pkg/default.nix"
 
   for attr in srcHash pnpmDepsHash; do

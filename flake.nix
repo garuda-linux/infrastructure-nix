@@ -124,7 +124,7 @@
               pkgs' = pkgs.extend (import ./pkgs/overlay.nix);
             in
             {
-              inherit (pkgs') garuda-startpage garuda-website;
+              inherit (pkgs') garuda-website;
             };
 
           devShells =

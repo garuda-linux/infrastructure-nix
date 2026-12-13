@@ -15,7 +15,6 @@ let
   inherit (garuda-lib) mkZerotrustVhost;
 
   website = pkgs.garuda-website;
-  startpage = pkgs.garuda-startpage;
 
   vhosts = {
     "garudalinux.org" = {
@@ -74,24 +73,6 @@ let
       };
       quic = true;
       serverAliases = [ "www.garudalinux.org" ];
-      useACMEHost = "garudalinux.org";
-    };
-    "start.garudalinux.org" = {
-      addSSL = true;
-      http3 = true;
-      locations = {
-        "/" = {
-          index = "index.html";
-          root = startpage;
-          extraConfig = ''
-            # First attempt to serve request as file, then
-            # as directory, then redirect to index.html (Angular) if no file found.
-            try_files $uri $uri/ /index.html;
-            expires 5m;
-          '';
-        };
-      };
-      quic = true;
       useACMEHost = "garudalinux.org";
     };
     "cloud-aio.garudalinux.org" = mkProxyVhost {
