@@ -10,7 +10,7 @@ let
   # renovate: datasource=docker depName=docker
   dindImage = "docker:29.10.2-cli";
   # renovate: datasource=docker depName=alpine
-  jobImage = "alpine:3.25.0";
+  jobImage = "alpine:3.25.1";
 
   nixVolumes = [
     "/nix/store:/nix/store:ro"
