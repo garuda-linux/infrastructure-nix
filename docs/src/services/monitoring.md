@@ -64,6 +64,13 @@ Grafana has no provisioning support for organizations, and it refuses to start w
 that does not exist yet. The `grafana-organizations` unit therefore creates any missing organization listed
 in `nixos/services/monitoring/grafana.nix` through the Admin API.
 
+GitLab logins get their role in the main organization from the teams in `terraform/stacks/gitlab/data/teams.nix`:
+
+| Team               | Role   |
+| ------------------ | ------ |
+| `devops`           | Admin  |
+| `core`, `founders` | Viewer |
+
 ## Alerting
 
 Alert rules live in `nixos/services/monitoring/prometheus-rules/` (node-exporter, nginx-exporter, postgres-exporter,

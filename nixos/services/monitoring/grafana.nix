@@ -147,29 +147,13 @@ let
     }) chaoticDashboardNames
   );
 
-  # Grafana's GitLab connector only ever receives group full paths (from /api/v4/groups),
-  # never access levels, so roles are matched on group membership. Longer paths are
-  # checked first so that a subgroup rule wins over its parent group.
-  grafanaAdminEmails = [
-    "gitlab@dr460nf1r3.org"
+  gitlabAdminGroup = "garuda-linux/teams/devops";
+  gitlabAllowedGroups = [
+    gitlabAdminGroup
+    "garuda-linux/teams/core"
+    "garuda-linux/teams/founders"
   ];
-
-  gitlabRoleMapping = {
-    "garuda-linux" = "Viewer";
-  };
-
-  gitlabRolePath =
-    "contains(["
-    + lib.concatMapStringsSep ", " (email: "'${email}'") grafanaAdminEmails
-    + "], email) && 'Admin' || "
-    + lib.concatStringsSep " || " (
-      map (group: "contains(groups[*], '${group}') && '${gitlabRoleMapping.${group}}'") (
-        builtins.sort (a: b: builtins.stringLength a > builtins.stringLength b) (
-          builtins.attrNames gitlabRoleMapping
-        )
-      )
-    )
-    + " || 'Viewer'";
+  gitlabRolePath = "contains(groups_direct, '${gitlabAdminGroup}') && 'Admin' || 'Viewer'";
 
   adminPasswordScript = pkgs.writeShellScript "grafana-admin-password" ''
     exec ${lib.getExe config.services.grafana.package} cli \
@@ -335,7 +319,7 @@ in
           token_url = "https://gitlab.com/oauth/token";
           api_url = "https://gitlab.com/api/v4";
           scopes = "read_api read_user openid profile email";
-          allowed_groups = "garuda-linux";
+          allowed_groups = lib.concatStringsSep "," gitlabAllowedGroups;
           role_attribute_path = gitlabRolePath;
           skip_org_role_sync = false;
           use_pkce = true;

@@ -9,7 +9,7 @@
     extraConfig = ''
       ChallengeResponseAuthentication no
       ClientAliveInterval 600
-      HostKeyAlgorithms ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-512,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com
+      HostKeyAlgorithms ssh-mldsa44-ed25519,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-512,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com
       LoginGraceTime 15
       MaxStartups 30:30:60
       Protocol 2
@@ -24,11 +24,13 @@
         "chacha20-poly1305@openssh.com"
       ];
       KexAlgorithms = [
+        "mlkem768x25519-sha256"
+        "sntrup761x25519-sha512"
+        "sntrup761x25519-sha512@openssh.com"
         "curve25519-sha256"
         "curve25519-sha256@libssh.org"
         "diffie-hellman-group16-sha512"
         "diffie-hellman-group18-sha512"
-        "sntrup761x25519-sha512@openssh.com"
       ];
       Macs = [
         "hmac-sha2-512" # Required for ServerBox
@@ -72,14 +74,18 @@
       "rsa-sha2-512-cert-v01@openssh.com"
       "rsa-sha2-256"
       "rsa-sha2-256-cert-v01@openssh.com"
+      # Last, so servers known only by their ed25519 key still verify
+      "ssh-mldsa44-ed25519"
     ];
     kexAlgorithms = [
+      "mlkem768x25519-sha256"
+      "sntrup761x25519-sha512"
+      "sntrup761x25519-sha512@openssh.com"
       "curve25519-sha256"
       "curve25519-sha256@libssh.org"
       "diffie-hellman-group-exchange-sha256"
       "diffie-hellman-group16-sha512"
       "diffie-hellman-group18-sha512"
-      "sntrup761x25519-sha512@openssh.com"
     ];
     knownHosts = {
       aur-rsa = {

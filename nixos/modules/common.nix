@@ -117,7 +117,11 @@
           path = garuda-lib.sshkeys.ed25519;
           type = "ed25519";
         }
-      ];
+      ]
+      ++ lib.optional (!garuda-lib.minimalContainer) {
+        path = "${dirOf garuda-lib.sshkeys.ed25519}/ssh_host_mldsa44_ed25519_key";
+        type = "mldsa44-ed25519";
+      };
       enable = true;
     };
     vnstat.enable = true;
