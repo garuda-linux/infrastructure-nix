@@ -119,6 +119,8 @@ in
       SUPPORT_SSH_TUNNEL = false;
       AUTHENTICATION_SOURCES = [ "webserver" ];
       WEBSERVER_REMOTE_USER = "X-Forwarded-User";
+      WEBSERVER_REMOTE_USER_FROM_HEADER = true;
+      WEBSERVER_TRUSTED_PROXIES = [ garuda-lib.monitoring.aerialisContainers.web-front ];
       MASTER_PASSWORD_REQUIRED = false;
     };
   };
