@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-740c203c.js";
+            window.path_to_searchindex_js = "../searchindex-464a705e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b88a1b18.js"></script>
@@ -237,6 +237,18 @@ the <code>grafana/fly_token</code> sops secret.</p>
 <p>Grafana has no provisioning support for organizations, and it refuses to start when provisioning targets one
 that does not exist yet. The <code>grafana-organizations</code> unit therefore creates any missing organization listed
 in <code>nixos/services/monitoring/grafana.nix</code> through the Admin API.</p>
+<p>GitLab logins get their role in the main organization from the teams in <code>terraform/stacks/gitlab/data/teams.nix</code>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Team</th><th>Role</th></tr>
+</thead>
+<tbody>
+<tr><td><code>devops</code></td><td>Admin</td></tr>
+<tr><td><code>core</code>, <code>founders</code></td><td>Viewer</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="alerting"><a class="header" href="#alerting">Alerting</a></h2>
 <p>Alert rules live in <code>nixos/services/monitoring/prometheus-rules/</code> (node-exporter, nginx-exporter, postgres-exporter,
 smartctl-exporter, borgmatic and self-monitoring rules). Alertmanager delivers firing and resolved alerts to Telegram

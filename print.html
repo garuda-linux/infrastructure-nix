@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-740c203c.js";
+            window.path_to_searchindex_js = "searchindex-464a705e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b88a1b18.js"></script>
@@ -1368,7 +1368,7 @@ in
 <h3 id="docker-containers"><a class="header" href="#docker-containers">Docker containers</a></h3>
 <pre><code class="language-yaml">services:
   chaotic-backend:
-    image: ghcr.io/chaotic-cx/chaotic-next:2.11.0
+    image: ghcr.io/chaotic-cx/chaotic-next:2.11.1
     container_name: chaotic-backend
     deploy:
       restart_policy:
@@ -1559,7 +1559,7 @@ See <a href="#disaster-recovery">Disaster recovery</a> for restoring.</p>
         condition: always
         delay: 120s
   watchtower:
-    image: nickfedor/watchtower:1.24.3
+    image: nickfedor/watchtower:1.25.0
     container_name: watchtower
     command: --cleanup matterbridge vaultwarden thelounge syncserver
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
@@ -1720,7 +1720,7 @@ volumes:
     ports: ['3002:3000']
     restart: always
   watchtower:
-    image: nickfedor/watchtower:1.24.3
+    image: nickfedor/watchtower:1.25.0
     container_name: watchtower
     command: --cleanup searx lingva librey
     volumes: ['/var/run/docker.sock:/var/run/docker.sock']
@@ -2947,7 +2947,6 @@ let
   inherit (garuda-lib) mkZerotrustVhost;
 
   website = pkgs.garuda-website;
-  startpage = pkgs.garuda-startpage;
 
   vhosts = {
     "garudalinux.org" = {
@@ -3006,24 +3005,6 @@ let
       };
       quic = true;
       serverAliases = [ "www.garudalinux.org" ];
-      useACMEHost = "garudalinux.org";
-    };
-    "start.garudalinux.org" = {
-      addSSL = true;
-      http3 = true;
-      locations = {
-        "/" = {
-          index = "index.html";
-          root = startpage;
-          extraConfig = ''
-            # First attempt to serve request as file, then
-            # as directory, then redirect to index.html (Angular) if no file found.
-            try_files $uri $uri/ /index.html;
-            expires 5m;
-          '';
-        };
-      };
-      quic = true;
       useACMEHost = "garudalinux.org";
     };
     "cloud-aio.garudalinux.org" = mkProxyVhost {
@@ -5723,6 +5704,18 @@ the <code>grafana/fly_token</code> sops secret.</p>
 <p>Grafana has no provisioning support for organizations, and it refuses to start when provisioning targets one
 that does not exist yet. The <code>grafana-organizations</code> unit therefore creates any missing organization listed
 in <code>nixos/services/monitoring/grafana.nix</code> through the Admin API.</p>
+<p>GitLab logins get their role in the main organization from the teams in <code>terraform/stacks/gitlab/data/teams.nix</code>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Team</th><th>Role</th></tr>
+</thead>
+<tbody>
+<tr><td><code>devops</code></td><td>Admin</td></tr>
+<tr><td><code>core</code>, <code>founders</code></td><td>Viewer</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="alerting"><a class="header" href="#alerting">Alerting</a></h2>
 <p>Alert rules live in <code>nixos/services/monitoring/prometheus-rules/</code> (node-exporter, nginx-exporter, postgres-exporter,
 smartctl-exporter, borgmatic and self-monitoring rules). Alertmanager delivers firing and resolved alerts to Telegram

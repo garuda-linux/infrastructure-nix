@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-740c203c.js";
+            window.path_to_searchindex_js = "../../searchindex-464a705e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-b88a1b18.js"></script>
@@ -202,7 +202,6 @@ let
   inherit (garuda-lib) mkZerotrustVhost;
 
   website = pkgs.garuda-website;
-  startpage = pkgs.garuda-startpage;
 
   vhosts = {
     "garudalinux.org" = {
@@ -261,24 +260,6 @@ let
       };
       quic = true;
       serverAliases = [ "www.garudalinux.org" ];
-      useACMEHost = "garudalinux.org";
-    };
-    "start.garudalinux.org" = {
-      addSSL = true;
-      http3 = true;
-      locations = {
-        "/" = {
-          index = "index.html";
-          root = startpage;
-          extraConfig = ''
-            # First attempt to serve request as file, then
-            # as directory, then redirect to index.html (Angular) if no file found.
-            try_files $uri $uri/ /index.html;
-            expires 5m;
-          '';
-        };
-      };
-      quic = true;
       useACMEHost = "garudalinux.org";
     };
     "cloud-aio.garudalinux.org" = mkProxyVhost {
