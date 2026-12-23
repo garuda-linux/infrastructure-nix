@@ -18,7 +18,7 @@ let
           "Port": 5432,
           "SSLMode": "prefer",
           "MaintenanceDB": "postgres",
-          "PassFile": "/dev/null",
+          "PasswordExecCommand": "none",
           "Shared": true,
           "SharedUsername": "pgadmin"
         }
@@ -122,6 +122,7 @@ in
       WEBSERVER_REMOTE_USER_FROM_HEADER = true;
       WEBSERVER_TRUSTED_PROXIES = [ garuda-lib.monitoring.aerialisContainers.web-front ];
       MASTER_PASSWORD_REQUIRED = false;
+      SERVER_PASSEXEC_COMMANDS.none = [ "${pkgs.coreutils}/bin/true" ];
     };
   };
 
@@ -129,7 +130,7 @@ in
     preStart = lib.mkAfter ''
       EMAIL=${lib.escapeShellArg config.services.pgadmin.initialEmail}
       FILE=${lib.escapeShellArg server_config}
-      ${config.services.pgadmin.package}/bin/pgadmin4-cli load-servers "$FILE" --user "$EMAIL"
+      ${config.services.pgadmin.package}/bin/pgadmin4-cli load-servers "$FILE" --user "$EMAIL" --replace
     '';
   };
 
