@@ -1,6 +1,6 @@
 services:
   chaotic-backend:
-    image: ghcr.io/chaotic-cx/chaotic-next:2.11.1
+    image: ghcr.io/chaotic-cx/chaotic-next:2.11.2
     container_name: chaotic-backend
     deploy:
       restart_policy:
