@@ -12,8 +12,8 @@ services:
       BUILDER_CLASS: 9
       BUILDER_HOSTNAME: stormwing-1
       BUILDER_TIMEOUT: 7200
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
-      REDIS_SSH_HOST: ${REDIS_SSH_HOST:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
+      REDIS_SSH_HOST: ${REDIS_SSH_HOST:?err}
       REDIS_SSH_PORT: ${REDIS_SSH_PORT:-270}
       REDIS_SSH_USER: package-deployer
       SHARED_PATH: /var/garuda/compose-runner/chaotic-v4/shared
@@ -38,8 +38,8 @@ services:
       BUILDER_CLASS: 6
       BUILDER_HOSTNAME: stormwing-2
       BUILDER_TIMEOUT: 7200
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
-      REDIS_SSH_HOST: ${REDIS_SSH_HOST:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
+      REDIS_SSH_HOST: ${REDIS_SSH_HOST:?err}
       REDIS_SSH_PORT: ${REDIS_SSH_PORT:-270}
       REDIS_SSH_USER: package-deployer
       SHARED_PATH: /var/garuda/compose-runner/chaotic-v4/shared-2
@@ -65,8 +65,8 @@ services:
     environment:
       BUILDER_CLASS: 2
       BUILDER_HOSTNAME: stormwing-3
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
-      REDIS_SSH_HOST: ${REDIS_SSH_HOST:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
+      REDIS_SSH_HOST: ${REDIS_SSH_HOST:?err}
       REDIS_SSH_PORT: ${REDIS_SSH_PORT:-270}
       REDIS_SSH_USER: package-deployer
       SHARED_PATH: /var/garuda/compose-runner/chaotic-v4/shared-3
@@ -97,7 +97,7 @@ services:
         delay: 60s
     tty: true
     environment:
-      API_TOKEN: ${API_TOKEN:-?err}
+      API_TOKEN: ${API_TOKEN:?err}
       # Address published to outside world
       DATABASE_HOST: builds.garudalinux.org
       DATABASE_PORT: 210
@@ -106,13 +106,13 @@ services:
       GPG_PATH: /var/garuda/compose-runner/chaotic-v4/gnupg
       LANDING_ZONE_PATH: /var/garuda/compose-runner/chaotic-v4/landing-zone
       LOGS_URL: https://builds.garudalinux.org/logs/logs.html
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
-      REDIS_SSH_HOST: ${REDIS_SSH_HOST:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
+      REDIS_SSH_HOST: ${REDIS_SSH_HOST:?err}
       REDIS_SSH_PORT: ${REDIS_SSH_PORT:-270}
       REDIS_SSH_USER: package-deployer
       REPO_PATH: /srv/http/repos
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-?err}
-      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-?err}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?err}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?err}
       PACKAGE_REPOS: >-
         {
             "chaotic-aur": {
@@ -161,12 +161,12 @@ services:
         {
             "chaotic-aur": {
                 "id": "54867625",
-                "token": "${GITLAB_TOKEN_CX:-?err}",
+                "token": "${GITLAB_TOKEN_CX:?err}",
                 "check_name": "chaotic-aur: %pkgbase%"
             },
             "garuda": {
                 "id": "48461689",
-                "token": "${GITLAB_TOKEN:-?err}",
+                "token": "${GITLAB_TOKEN:?err}",
                 "check_name": "garuda: %pkgbase%"
             }
         }
