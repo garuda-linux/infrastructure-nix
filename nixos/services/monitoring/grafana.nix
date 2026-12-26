@@ -30,6 +30,7 @@ let
   chaoticDashboardNames = [
     "build-queue.json"
     "chaotic-aur.json"
+    "chaotic-hosts.json"
     "cloudflare-analytics.json"
     "cloudflare-threats.json"
     "cloudflare-r2.json"
@@ -198,6 +199,7 @@ in
               type = "prometheus";
               url = "http://127.0.0.1:${toString cfg.prometheus.port}";
               isDefault = true;
+              jsonData.timeInterval = "60s";
               uid = prometheusUid;
             }
             # Chaotic org (id 2) gets its own copy
@@ -207,6 +209,7 @@ in
               type = "prometheus";
               url = "http://127.0.0.1:${toString cfg.prometheus.port}";
               isDefault = true;
+              jsonData.timeInterval = "60s";
               uid = chaoticPrometheusUid;
               orgId = chaoticOrgId;
             }
@@ -296,7 +299,7 @@ in
 
         smtp = {
           enabled = true;
-          host = "mail.garudalinux.org:465";
+          host = "mail.garudalinux.net:465";
           from_address = "noreply@garudalinux.org";
           user = "noreply@garudalinux.org";
           password = "$__file{${config.sops.secrets."grafana/smtp_password".path}}";

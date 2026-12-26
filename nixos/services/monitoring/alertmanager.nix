@@ -33,6 +33,7 @@ in
         - TELEGRAM_BOT_TOKEN (if telegram enabled)
         - EMAIL_PASSWORD (if email enabled)
         - FCM_RELAY_SECRET (if fcm enabled)
+        - HEALTHCHECKS_UUID (if healthchecks enabled)
       '';
     };
 
@@ -78,6 +79,8 @@ in
         '';
       };
     };
+
+    healthchecks.enable = mkEnableOption "Ping healthchecks.io while alerting works";
 
     fcm = {
       enable = mkEnableOption "Enable push notifications via the Alertmanager to FCM relay";
@@ -230,8 +233,17 @@ in
                 repeat_interval = "24h";
               };
             in
+            [
+              {
+                matchers = [ ''alertname="Watchdog"'' ];
+                receiver = "watchdog";
+                group_wait = "0s";
+                group_interval = "1m";
+                repeat_interval = "5m";
+              }
+            ]
             # continue = true lets the alert also reach the Telegram routes below
-            lib.optional cfg.prometheus.alertmanager.fcm.enable {
+            ++ lib.optional cfg.prometheus.alertmanager.fcm.enable {
               matchers = [
                 ''severity=~"${lib.concatStringsSep "|" cfg.prometheus.alertmanager.fcm.severities}"''
               ];
@@ -245,6 +257,8 @@ in
                 routes = [ lowSeverity ];
               }
               lowSeverity
+              # The parent receiver is only used if no route matched, and fcm already did
+              { receiver = "garuda"; }
             ];
         };
         # nspawn containers share the host kernel, so host-global metrics
@@ -262,7 +276,27 @@ in
             ];
             equal = [ "alertname" ];
           }
-        ];
+        ]
+        # A critical alert mutes the warning about the same problem
+        ++
+          lib.mapAttrsToList
+            (critical: warning: {
+              source_matchers = [ ''alertname="${critical}"'' ];
+              target_matchers = [ ''alertname="${warning}"'' ];
+              equal = [
+                "instance"
+                "device"
+                "repository"
+              ];
+            })
+            {
+              BorgmaticBackupStale = "BorgmaticBackupMissed";
+              HostCpuTooHot = "HostCpuThermalThrottling";
+              HostOutOfDiskSpace = "HostDiskMayFillIn24Hours";
+              PostgresqlMaxConnectionsReached = "PostgresqlTooManyConnections";
+              SMARTDeviceTemperatureCritical = "SMARTDeviceTemperatureWarning";
+              SMARTDeviceTemperatureOverTripValue = "SMARTDeviceTemperatureNearingTripValue";
+            };
         receivers =
           let
             mkGarudaReceiver = name: sendResolved: {
@@ -309,6 +343,13 @@ in
           [
             (mkGarudaReceiver "garuda" true)
             (mkGarudaReceiver "garuda-no-resolved" false)
+            {
+              name = "watchdog";
+              webhook_configs = lib.optional cfg.prometheus.alertmanager.healthchecks.enable {
+                url = "https://hc-ping.com/$HEALTHCHECKS_UUID";
+                send_resolved = false;
+              };
+            }
           ]
           # Resolved notifications are what clear alerts on the fcm receiver
           ++ lib.optional cfg.prometheus.alertmanager.fcm.enable {

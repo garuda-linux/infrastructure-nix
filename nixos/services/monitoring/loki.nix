@@ -27,11 +27,11 @@ in
     };
 
     retentionPeriod = mkOption {
-      default = "744h";
+      default = "2160h";
       type = types.str;
       description = mdDoc ''
         How long to keep logs before the compactor deletes them.
-        Loki duration string, e.g. "744h" (31 days).
+        Loki duration string, e.g. "2160h" (90 days).
       '';
     };
   };
@@ -60,6 +60,7 @@ in
 
         limits_config = {
           retention_period = cfg.loki.retentionPeriod;
+          max_query_length = cfg.loki.retentionPeriod;
           allow_structured_metadata = true;
           reject_old_samples = true;
           reject_old_samples_max_age = "168h";

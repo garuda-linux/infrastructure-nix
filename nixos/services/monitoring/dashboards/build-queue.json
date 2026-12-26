@@ -558,7 +558,8 @@
                         "editorMode": "code",
                         "expr": "sum by (build_class) (build_queue_builders{build_class=~\"$build_class\"})",
                         "legendFormat": "class {{build_class}}",
-                        "range": true
+                        "range": false,
+                        "instant": true
                       }
                     },
                     "refId": "A",

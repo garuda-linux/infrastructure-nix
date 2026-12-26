@@ -40,18 +40,6 @@
         };
       }
       {
-        alert = "PrometheusTargetMissingWithWarmupTime";
-        expr = "sum by (instance, job) ((up == 0) * on (instance) group_left(__name__) (node_time_seconds - node_boot_time_seconds > 600))";
-        for = "1m";
-        labels = {
-          severity = "critical";
-        };
-        annotations = {
-          summary = "Prometheus target missing with warmup time (instance {{ $labels.instance }})";
-          description = "Allow a job time to start up (10 minutes) before alerting that it's down.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
         alert = "PrometheusConfigurationReloadFailure";
         expr = "prometheus_config_last_reload_successful != 1";
         for = "0m";
@@ -111,18 +99,30 @@
           description = "Configurations of AlertManager cluster instances are out of sync\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
-      # {
-      #   alert = "PrometheusAlertManagerE2EDeadManSwitch";
-      #   expr = "vector(1)";
-      #   for = "0m";
-      #   labels = {
-      #     severity = "critical";
-      #   };
-      #   annotations = {
-      #     summary = "Prometheus AlertManager E2E dead man switch (instance {{ $labels.instance }})";
-      #     description = "Prometheus DeadManSwitch is an always-firing alert. It's used as an end-to-end test of Prometheus through the Alertmanager.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-      #   };
-      # }
+      {
+        alert = "Watchdog";
+        expr = "vector(1)";
+        for = "0m";
+        labels = {
+          severity = "none";
+        };
+        annotations = {
+          summary = "Watchdog";
+          description = "Always firing. healthchecks.io reports when its pings stop";
+        };
+      }
+      {
+        alert = "CloudflareTunnelDown";
+        expr = "cloudflared_tunnel_ha_connections < 1";
+        for = "5m";
+        labels = {
+          severity = "critical";
+        };
+        annotations = {
+          summary = "Cloudflare tunnel down (instance {{ $labels.instance }})";
+          description = "cloudflared has had no connection to Cloudflare for 5 minutes";
+        };
+      }
       {
         alert = "PrometheusNotConnectedToAlertmanager";
         expr = "prometheus_notifications_alertmanagers_discovered < 1";

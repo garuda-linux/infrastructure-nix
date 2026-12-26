@@ -25,28 +25,6 @@
             "type": "dashboard"
           }
         }
-      },
-      {
-        "kind": "AnnotationQuery",
-        "spec": {
-          "query": {
-            "kind": "DataQuery",
-            "group": "",
-            "version": "v0",
-            "spec": {}
-          },
-          "enable": true,
-          "hide": false,
-          "iconColor": "#bf1b00",
-          "name": "Restarts",
-          "legacyOptions": {
-            "expr": "changes(process_start_time_seconds{ instance=~\"$instance\"}[2m]) > 0",
-            "showIn": 0,
-            "step": "1m",
-            "tagKeys": "instance",
-            "titleFormat": "Restart"
-          }
-        }
       }
     ],
     "cursorSync": "Crosshair",
@@ -1333,8 +1311,8 @@
         "kind": "Panel",
         "spec": {
           "id": 26,
-          "title": "Instance versions and up time",
-          "description": "Table containing list of Alertmanager instances showing it's version, up time, last reload time and if it was successful.",
+          "title": "Instance versions and last reload",
+          "description": "Alertmanager instances with their version, last reload time and whether it was successful.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1351,7 +1329,7 @@
                         "name": "$datasource"
                       },
                       "spec": {
-                        "expr": "time() - (alertmanager_build_info{instance=~\"$instance\"} * on (instance, cluster) group_left process_start_time_seconds{instance=~\"$instance\"})",
+                        "expr": "max by (instance, version) (alertmanager_build_info{instance=~\"$instance\"})",
                         "format": "table",
                         "instant": true,
                         "intervalFactor": 1
@@ -1372,7 +1350,7 @@
                         "name": "$datasource"
                       },
                       "spec": {
-                        "expr": "time() - alertmanager_config_last_reload_success_timestamp_seconds{instance=~\"$instance\"}",
+                        "expr": "max by (instance) (time() - alertmanager_config_last_reload_success_timestamp_seconds{instance=~\"$instance\"})",
                         "format": "table",
                         "instant": true,
                         "intervalFactor": 1
@@ -1393,7 +1371,7 @@
                         "name": "$datasource"
                       },
                       "spec": {
-                        "expr": "alertmanager_config_last_reload_successful{instance=~\"$instance\"}",
+                        "expr": "max by (instance) (alertmanager_config_last_reload_successful{instance=~\"$instance\"})",
                         "format": "table",
                         "instant": true,
                         "intervalFactor": 1
@@ -1411,6 +1389,18 @@
                   "spec": {
                     "options": {
                       "reducers": []
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true,
+                        "Value #A": true
+                      }
                     }
                   }
                 }
@@ -1528,19 +1518,8 @@
                     },
                     "properties": [
                       {
-                        "id": "displayName",
-                        "value": "Up time"
-                      },
-                      {
-                        "id": "unit",
-                        "value": "s"
-                      },
-                      {
-                        "id": "decimals",
-                        "value": 0
-                      },
-                      {
-                        "id": "custom.align"
+                        "id": "custom.hideFrom.viz",
+                        "value": true
                       }
                     ]
                   },

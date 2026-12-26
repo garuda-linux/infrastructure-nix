@@ -418,7 +418,7 @@
         "kind": "Panel",
         "spec": {
           "id": 7,
-          "title": "Target sync p99 by job",
+          "title": "Scrape duration by job (slowest target)",
           "description": "Slowest target syncs per job.",
           "links": [],
           "data": {
@@ -437,10 +437,10 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "prometheus_target_sync_length_seconds{quantile=\"0.99\"}",
+                        "expr": "max by (job) (scrape_duration_seconds)",
                         "instant": false,
                         "range": true,
-                        "legendFormat": "{{scrape_job}}"
+                        "legendFormat": "{{job}}"
                       }
                     },
                     "refId": "A",
@@ -467,7 +467,9 @@
                 }
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "s"
+                },
                 "overrides": []
               }
             }

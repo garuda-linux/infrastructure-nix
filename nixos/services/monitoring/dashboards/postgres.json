@@ -153,7 +153,7 @@
         "kind": "Panel",
         "spec": {
           "id": 10,
-          "title": "Current fetch data",
+          "title": "Rows fetched / s",
           "description": "",
           "links": [],
           "data": {
@@ -171,7 +171,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "SUM(pg_stat_database_tup_fetched{datname=~\"$datname\", instance=~\"$instance\"})",
+                        "expr": "SUM(rate(pg_stat_database_tup_fetched{datname=~\"$datname\", instance=~\"$instance\"}[$__rate_interval]))",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "step": 4
@@ -191,73 +191,38 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "",
+            "version": "13.1.4",
             "spec": {
               "options": {
-                "__angularMigration": {
-                  "autoMigrateFrom": "singlestat",
-                  "originalOptions": {
-                    "colorBackground": false,
-                    "colorValue": false,
-                    "colors": [
-                      "rgba(245, 54, 54, 0.9)",
-                      "rgba(237, 129, 40, 0.89)",
-                      "rgba(50, 172, 45, 0.97)"
-                    ],
-                    "format": "decbytes",
-                    "gauge": {
-                      "maxValue": 100,
-                      "minValue": 0,
-                      "show": false,
-                      "thresholdLabels": false,
-                      "thresholdMarkers": true
-                    },
-                    "height": "200px",
-                    "mappingType": 1,
-                    "mappingTypes": [
-                      {
-                        "name": "value to text",
-                        "value": 1
-                      },
-                      {
-                        "name": "range to text",
-                        "value": 2
-                      }
-                    ],
-                    "nullPointMode": "connected",
-                    "postfix": "",
-                    "postfixFontSize": "50%",
-                    "prefix": "",
-                    "prefixFontSize": "50%",
-                    "rangeMaps": [
-                      {
-                        "from": "null",
-                        "text": "N/A",
-                        "to": "null"
-                      }
-                    ],
-                    "sparkline": {
-                      "fillColor": "rgba(31, 118, 189, 0.18)",
-                      "full": false,
-                      "lineColor": "rgb(31, 120, 193)",
-                      "show": false
-                    },
-                    "tableColumn": "",
-                    "thresholds": "",
-                    "valueFontSize": "80%",
-                    "valueMaps": [
-                      {
-                        "op": "=",
-                        "text": "N/A",
-                        "value": "null"
-                      }
-                    ],
-                    "valueName": "current"
-                  }
-                }
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "ops",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "blue"
+                      }
+                    ]
+                  }
+                },
                 "overrides": []
               }
             }
@@ -268,7 +233,7 @@
         "kind": "Panel",
         "spec": {
           "id": 11,
-          "title": "Current insert data",
+          "title": "Rows inserted / s",
           "description": "",
           "links": [],
           "data": {
@@ -286,7 +251,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "SUM(pg_stat_database_tup_inserted{release=\"$release\", datname=~\"$datname\", instance=~\"$instance\"})",
+                        "expr": "SUM(rate(pg_stat_database_tup_inserted{datname=~\"$datname\", instance=~\"$instance\"}[$__rate_interval]))",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "step": 4
@@ -306,73 +271,38 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "",
+            "version": "13.1.4",
             "spec": {
               "options": {
-                "__angularMigration": {
-                  "autoMigrateFrom": "singlestat",
-                  "originalOptions": {
-                    "colorBackground": false,
-                    "colorValue": false,
-                    "colors": [
-                      "rgba(245, 54, 54, 0.9)",
-                      "rgba(237, 129, 40, 0.89)",
-                      "rgba(50, 172, 45, 0.97)"
-                    ],
-                    "format": "short",
-                    "gauge": {
-                      "maxValue": 100,
-                      "minValue": 0,
-                      "show": false,
-                      "thresholdLabels": false,
-                      "thresholdMarkers": true
-                    },
-                    "height": "200px",
-                    "mappingType": 1,
-                    "mappingTypes": [
-                      {
-                        "name": "value to text",
-                        "value": 1
-                      },
-                      {
-                        "name": "range to text",
-                        "value": 2
-                      }
-                    ],
-                    "nullPointMode": "connected",
-                    "postfix": "",
-                    "postfixFontSize": "50%",
-                    "prefix": "",
-                    "prefixFontSize": "50%",
-                    "rangeMaps": [
-                      {
-                        "from": "null",
-                        "text": "N/A",
-                        "to": "null"
-                      }
-                    ],
-                    "sparkline": {
-                      "fillColor": "rgba(31, 118, 189, 0.18)",
-                      "full": false,
-                      "lineColor": "rgb(31, 120, 193)",
-                      "show": false
-                    },
-                    "tableColumn": "",
-                    "thresholds": "",
-                    "valueFontSize": "80%",
-                    "valueMaps": [
-                      {
-                        "op": "=",
-                        "text": "N/A",
-                        "value": "null"
-                      }
-                    ],
-                    "valueName": "current"
-                  }
-                }
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "ops",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "blue"
+                      }
+                    ]
+                  }
+                },
                 "overrides": []
               }
             }
@@ -383,7 +313,7 @@
         "kind": "Panel",
         "spec": {
           "id": 12,
-          "title": "Current update data",
+          "title": "Rows updated / s",
           "description": "",
           "links": [],
           "data": {
@@ -401,7 +331,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "SUM(pg_stat_database_tup_updated{datname=~\"$datname\", instance=~\"$instance\"})",
+                        "expr": "SUM(rate(pg_stat_database_tup_updated{datname=~\"$datname\", instance=~\"$instance\"}[$__rate_interval]))",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "step": 4
@@ -421,73 +351,38 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "",
+            "version": "13.1.4",
             "spec": {
               "options": {
-                "__angularMigration": {
-                  "autoMigrateFrom": "singlestat",
-                  "originalOptions": {
-                    "colorBackground": false,
-                    "colorValue": false,
-                    "colors": [
-                      "rgba(245, 54, 54, 0.9)",
-                      "rgba(237, 129, 40, 0.89)",
-                      "rgba(50, 172, 45, 0.97)"
-                    ],
-                    "format": "short",
-                    "gauge": {
-                      "maxValue": 100,
-                      "minValue": 0,
-                      "show": false,
-                      "thresholdLabels": false,
-                      "thresholdMarkers": true
-                    },
-                    "height": "200px",
-                    "mappingType": 1,
-                    "mappingTypes": [
-                      {
-                        "name": "value to text",
-                        "value": 1
-                      },
-                      {
-                        "name": "range to text",
-                        "value": 2
-                      }
-                    ],
-                    "nullPointMode": "connected",
-                    "postfix": "",
-                    "postfixFontSize": "50%",
-                    "prefix": "",
-                    "prefixFontSize": "50%",
-                    "rangeMaps": [
-                      {
-                        "from": "null",
-                        "text": "N/A",
-                        "to": "null"
-                      }
-                    ],
-                    "sparkline": {
-                      "fillColor": "rgba(31, 118, 189, 0.18)",
-                      "full": false,
-                      "lineColor": "rgb(31, 120, 193)",
-                      "show": false
-                    },
-                    "tableColumn": "",
-                    "thresholds": "",
-                    "valueFontSize": "80%",
-                    "valueMaps": [
-                      {
-                        "op": "=",
-                        "text": "N/A",
-                        "value": "null"
-                      }
-                    ],
-                    "valueName": "current"
-                  }
-                }
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "ops",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "blue"
+                      }
+                    ]
+                  }
+                },
                 "overrides": []
               }
             }
@@ -516,7 +411,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "pg_stat_database_tup_returned{datname=~\"$datname\", instance=~\"$instance\"} != 0",
+                        "expr": "rate(pg_stat_database_tup_returned{datname=~\"$datname\", instance=~\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "legendFormat": "{{datname}}",
@@ -603,7 +498,9 @@
                 "dataLinks": []
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "ops"
+                },
                 "overrides": []
               }
             }
@@ -614,7 +511,7 @@
         "kind": "Panel",
         "spec": {
           "id": 22,
-          "title": "Average CPU Usage",
+          "title": "Connections by state",
           "description": "Average user and system CPU time spent in seconds.",
           "links": [],
           "data": {
@@ -632,10 +529,10 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "avg(rate(process_cpu_seconds_total{release=\"$release\", instance=\"$instance\"}[5m]) * 1000)",
+                        "expr": "sum by (state) (pg_stat_activity_count{instance=~\"$instance\", datname=~\"$datname\"})",
                         "format": "time_series",
                         "intervalFactor": 2,
-                        "legendFormat": "CPU Time"
+                        "legendFormat": "{{state}}"
                       }
                     },
                     "refId": "A",
@@ -650,72 +547,82 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "",
+            "version": "13.1.4",
             "spec": {
               "options": {
-                "__angularMigration": {
-                  "autoMigrateFrom": "graph",
-                  "originalOptions": {
-                    "aliasColors": {},
-                    "bars": false,
-                    "dashLength": 10,
-                    "dashes": false,
-                    "fill": 1,
-                    "fillGradient": 0,
-                    "legend": {
-                      "alignAsTable": true,
-                      "avg": true,
-                      "current": true,
-                      "max": true,
-                      "min": true,
-                      "show": true,
-                      "total": false,
-                      "values": true
-                    },
-                    "lines": true,
-                    "linewidth": 1,
-                    "nullPointMode": "null",
-                    "percentage": false,
-                    "pointradius": 5,
-                    "points": false,
-                    "renderer": "flot",
-                    "seriesOverrides": [],
-                    "spaceLength": 10,
-                    "stack": false,
-                    "steppedLine": false,
-                    "thresholds": [],
-                    "timeRegions": [],
-                    "tooltip": {
-                      "shared": true,
-                      "sort": 0,
-                      "value_type": "individual"
-                    },
-                    "xaxis": {
-                      "mode": "time",
-                      "show": true,
-                      "values": []
-                    },
-                    "yaxes": [
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
                       {
-                        "format": "s",
-                        "logBase": 1,
-                        "show": true
-                      },
-                      {
-                        "format": "short",
-                        "logBase": 1,
-                        "show": true
+                        "value": 0,
+                        "color": "green"
                       }
-                    ],
-                    "yaxis": {
-                      "align": false
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
                     }
                   }
                 },
-                "dataLinks": []
-              },
-              "fieldConfig": {
-                "defaults": {},
                 "overrides": []
               }
             }
@@ -726,7 +633,7 @@
         "kind": "Panel",
         "spec": {
           "id": 24,
-          "title": "Average Memory Usage",
+          "title": "Database size",
           "description": "Virtual and Resident memory size in bytes, averages over 5 min interval",
           "links": [],
           "data": {
@@ -744,34 +651,13 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "avg(rate(process_resident_memory_bytes{release=\"$release\", instance=\"$instance\"}[5m]))",
+                        "expr": "pg_database_size_bytes{instance=~\"$instance\", datname=~\"$datname\"}",
                         "format": "time_series",
                         "intervalFactor": 2,
-                        "legendFormat": "Resident Mem"
+                        "legendFormat": "{{datname}}"
                       }
                     },
                     "refId": "A",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "expr": "avg(rate(process_virtual_memory_bytes{release=\"$release\", instance=\"$instance\"}[5m]))",
-                        "format": "time_series",
-                        "intervalFactor": 2,
-                        "legendFormat": "Virtual Mem"
-                      }
-                    },
-                    "refId": "B",
                     "hidden": false
                   }
                 }
@@ -783,72 +669,82 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "",
+            "version": "13.1.4",
             "spec": {
               "options": {
-                "__angularMigration": {
-                  "autoMigrateFrom": "graph",
-                  "originalOptions": {
-                    "aliasColors": {},
-                    "bars": false,
-                    "dashLength": 10,
-                    "dashes": false,
-                    "fill": 1,
-                    "fillGradient": 0,
-                    "legend": {
-                      "alignAsTable": true,
-                      "avg": true,
-                      "current": true,
-                      "max": true,
-                      "min": true,
-                      "show": true,
-                      "total": false,
-                      "values": true
-                    },
-                    "lines": true,
-                    "linewidth": 1,
-                    "nullPointMode": "null",
-                    "percentage": false,
-                    "pointradius": 5,
-                    "points": false,
-                    "renderer": "flot",
-                    "seriesOverrides": [],
-                    "spaceLength": 10,
-                    "stack": false,
-                    "steppedLine": false,
-                    "thresholds": [],
-                    "timeRegions": [],
-                    "tooltip": {
-                      "shared": true,
-                      "sort": 0,
-                      "value_type": "individual"
-                    },
-                    "xaxis": {
-                      "mode": "time",
-                      "show": true,
-                      "values": []
-                    },
-                    "yaxes": [
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
                       {
-                        "format": "decbytes",
-                        "logBase": 1,
-                        "show": true
-                      },
-                      {
-                        "format": "short",
-                        "logBase": 1,
-                        "show": true
+                        "value": 0,
+                        "color": "green"
                       }
-                    ],
-                    "yaxis": {
-                      "align": false
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
                     }
                   }
                 },
-                "dataLinks": []
-              },
-              "fieldConfig": {
-                "defaults": {},
                 "overrides": []
               }
             }
@@ -859,7 +755,7 @@
         "kind": "Panel",
         "spec": {
           "id": 26,
-          "title": "Open File Descriptors",
+          "title": "WAL size",
           "description": "Number of open file descriptors",
           "links": [],
           "data": {
@@ -877,10 +773,10 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "process_open_fds{release=\"$release\", instance=\"$instance\"}",
+                        "expr": "pg_wal_size_bytes{instance=~\"$instance\"}",
                         "format": "time_series",
                         "intervalFactor": 2,
-                        "legendFormat": "Open FD"
+                        "legendFormat": "WAL"
                       }
                     },
                     "refId": "A",
@@ -895,72 +791,82 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "",
+            "version": "13.1.4",
             "spec": {
               "options": {
-                "__angularMigration": {
-                  "autoMigrateFrom": "graph",
-                  "originalOptions": {
-                    "aliasColors": {},
-                    "bars": false,
-                    "dashLength": 10,
-                    "dashes": false,
-                    "fill": 1,
-                    "fillGradient": 0,
-                    "legend": {
-                      "alignAsTable": true,
-                      "avg": true,
-                      "current": true,
-                      "max": true,
-                      "min": true,
-                      "show": true,
-                      "total": false,
-                      "values": true
-                    },
-                    "lines": true,
-                    "linewidth": 1,
-                    "nullPointMode": "null",
-                    "percentage": false,
-                    "pointradius": 5,
-                    "points": false,
-                    "renderer": "flot",
-                    "seriesOverrides": [],
-                    "spaceLength": 10,
-                    "stack": false,
-                    "steppedLine": false,
-                    "thresholds": [],
-                    "timeRegions": [],
-                    "tooltip": {
-                      "shared": true,
-                      "sort": 0,
-                      "value_type": "individual"
-                    },
-                    "xaxis": {
-                      "mode": "time",
-                      "show": true,
-                      "values": []
-                    },
-                    "yaxes": [
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
                       {
-                        "format": "short",
-                        "logBase": 1,
-                        "show": true
-                      },
-                      {
-                        "format": "short",
-                        "logBase": 1,
-                        "show": true
+                        "value": 0,
+                        "color": "green"
                       }
-                    ],
-                    "yaxis": {
-                      "align": false
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
                     }
                   }
                 },
-                "dataLinks": []
-              },
-              "fieldConfig": {
-                "defaults": {},
                 "overrides": []
               }
             }
@@ -989,7 +895,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "pg_postmaster_start_time_seconds{release=\"$release\", instance=\"$instance\"} * 1000",
+                        "expr": "pg_postmaster_start_time_seconds{instance=\"$instance\"} * 1000",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "legendFormat": ""
@@ -1009,72 +915,38 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "",
+            "version": "13.1.4",
             "spec": {
               "options": {
-                "__angularMigration": {
-                  "autoMigrateFrom": "singlestat",
-                  "originalOptions": {
-                    "colorBackground": false,
-                    "colorValue": false,
-                    "colors": [
-                      "#299c46",
-                      "rgba(237, 129, 40, 0.89)",
-                      "#d44a3a"
-                    ],
-                    "format": "dateTimeFromNow",
-                    "gauge": {
-                      "maxValue": 100,
-                      "minValue": 0,
-                      "show": false,
-                      "thresholdLabels": false,
-                      "thresholdMarkers": true
-                    },
-                    "mappingType": 1,
-                    "mappingTypes": [
-                      {
-                        "name": "value to text",
-                        "value": 1
-                      },
-                      {
-                        "name": "range to text",
-                        "value": 2
-                      }
-                    ],
-                    "nullPointMode": "connected",
-                    "postfix": "",
-                    "postfixFontSize": "110%",
-                    "prefix": "",
-                    "prefixFontSize": "110%",
-                    "rangeMaps": [
-                      {
-                        "from": "null",
-                        "text": "N/A",
-                        "to": "null"
-                      }
-                    ],
-                    "sparkline": {
-                      "fillColor": "rgba(31, 118, 189, 0.18)",
-                      "full": false,
-                      "lineColor": "rgb(31, 120, 193)",
-                      "show": false
-                    },
-                    "tableColumn": "",
-                    "thresholds": "",
-                    "valueFontSize": "70%",
-                    "valueMaps": [
-                      {
-                        "op": "=",
-                        "text": "N/A",
-                        "value": "null"
-                      }
-                    ],
-                    "valueName": "avg"
-                  }
-                }
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "dateTimeAsIso",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "blue"
+                      }
+                    ]
+                  }
+                },
                 "overrides": []
               }
             }
@@ -1357,72 +1229,38 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "",
+            "version": "13.1.4",
             "spec": {
               "options": {
-                "__angularMigration": {
-                  "autoMigrateFrom": "singlestat",
-                  "originalOptions": {
-                    "colorBackground": false,
-                    "colorValue": false,
-                    "colors": [
-                      "#299c46",
-                      "rgba(237, 129, 40, 0.89)",
-                      "#d44a3a"
-                    ],
-                    "format": "none",
-                    "gauge": {
-                      "maxValue": 100,
-                      "minValue": 0,
-                      "show": false,
-                      "thresholdLabels": false,
-                      "thresholdMarkers": true
-                    },
-                    "mappingType": 1,
-                    "mappingTypes": [
-                      {
-                        "name": "value to text",
-                        "value": 1
-                      },
-                      {
-                        "name": "range to text",
-                        "value": 2
-                      }
-                    ],
-                    "nullPointMode": "connected",
-                    "postfix": "",
-                    "postfixFontSize": "50%",
-                    "prefix": "",
-                    "prefixFontSize": "50%",
-                    "rangeMaps": [
-                      {
-                        "from": "null",
-                        "text": "N/A",
-                        "to": "null"
-                      }
-                    ],
-                    "sparkline": {
-                      "fillColor": "rgba(31, 118, 189, 0.18)",
-                      "full": false,
-                      "lineColor": "rgb(31, 120, 193)",
-                      "show": false
-                    },
-                    "tableColumn": "",
-                    "thresholds": "",
-                    "valueFontSize": "80%",
-                    "valueMaps": [
-                      {
-                        "op": "=",
-                        "text": "N/A",
-                        "value": "null"
-                      }
-                    ],
-                    "valueName": "avg"
-                  }
-                }
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "none",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "blue"
+                      }
+                    ]
+                  }
+                },
                 "overrides": []
               }
             }
@@ -2135,7 +1973,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "pg_stat_database_tup_fetched{datname=~\"$datname\", instance=~\"$instance\"} != 0",
+                        "expr": "rate(pg_stat_database_tup_fetched{datname=~\"$datname\", instance=~\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "legendFormat": "{{datname}}",
@@ -2222,7 +2060,9 @@
                 "dataLinks": []
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "ops"
+                },
                 "overrides": []
               }
             }
@@ -2703,7 +2543,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "pg_stat_database_tup_inserted{datname=~\"$datname\", instance=~\"$instance\"} != 0",
+                        "expr": "rate(pg_stat_database_tup_inserted{datname=~\"$datname\", instance=~\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "legendFormat": "{{datname}}",
@@ -2790,7 +2630,9 @@
                 "dataLinks": []
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "ops"
+                },
                 "overrides": []
               }
             }
@@ -3066,28 +2908,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_backend_total{instance=\"$instance\"}[5m])",
-                        "format": "time_series",
-                        "intervalFactor": 1,
-                        "legendFormat": "buffers_backend"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_alloc_total{instance=\"$instance\"}[5m])",
+                        "expr": "rate(pg_stat_bgwriter_buffers_alloc_total{instance=\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 1,
                         "legendFormat": "buffers_alloc"
@@ -3108,28 +2929,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_backend_fsync_total{instance=\"$instance\"}[5m])",
-                        "format": "time_series",
-                        "intervalFactor": 1,
-                        "legendFormat": "backend_fsync"
-                      }
-                    },
-                    "refId": "C",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_checkpoint_total{instance=\"$instance\"}[5m])",
+                        "expr": "rate(pg_stat_checkpointer_buffers_written_total{instance=\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 1,
                         "legendFormat": "buffers_checkpoint"
@@ -3150,7 +2950,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_clean_total{instance=\"$instance\"}[5m])",
+                        "expr": "rate(pg_stat_bgwriter_buffers_clean_total{instance=\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 1,
                         "legendFormat": "buffers_clean"
@@ -3504,7 +3304,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "pg_stat_database_tup_deleted{datname=~\"$datname\", instance=~\"$instance\"} != 0",
+                        "expr": "rate(pg_stat_database_tup_deleted{datname=~\"$datname\", instance=~\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "legendFormat": "{{datname}}",
@@ -3591,7 +3391,9 @@
                 "dataLinks": []
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "ops"
+                },
                 "overrides": []
               }
             }
@@ -3620,7 +3422,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_checkpoint_write_time_total{instance=\"$instance\"}[5m])",
+                        "expr": "rate(pg_stat_checkpointer_write_time_total{instance=\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 1,
                         "legendFormat": "write_time - Total amount of time that has been spent in the portion of checkpoint processing where files are written to disk."
@@ -3641,7 +3443,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_checkpoint_sync_time_total{instance=\"$instance\"}[5m])",
+                        "expr": "rate(pg_stat_checkpointer_sync_time_total{instance=\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 1,
                         "legendFormat": "sync_time - Total amount of time that has been spent in the portion of checkpoint processing where files are synchronized to disk."
@@ -3750,7 +3552,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "pg_stat_database_tup_updated{datname=~\"$datname\", instance=~\"$instance\"} != 0",
+                        "expr": "rate(pg_stat_database_tup_updated{datname=~\"$datname\", instance=~\"$instance\"}[$__rate_interval])",
                         "format": "time_series",
                         "intervalFactor": 2,
                         "legendFormat": "{{datname}}",
@@ -3837,7 +3639,9 @@
                 "dataLinks": []
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "ops"
+                },
                 "overrides": []
               }
             }

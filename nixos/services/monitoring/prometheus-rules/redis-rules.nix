@@ -4,14 +4,14 @@
     rules = [
       {
         alert = "RedisDown";
-        expr = "up{job=\"app-redis\"} == 0";
+        expr = "redis_up == 0";
         for = "5m";
         labels = {
           severity = "critical";
         };
         annotations = {
           summary = "Redis down ({{ $labels.instance }})";
-          description = "Redis exporter reports the server is down\n  Host: {{ $labels.instance }}\n  Job: {{ $labels.job }}";
+          description = "Redis is down\n  Host: {{ $labels.instance }}\n  Job: {{ $labels.job }}";
         };
       }
       {
@@ -28,7 +28,7 @@
       }
       {
         alert = "RedisEvictingKeys";
-        expr = "sum(rate(redis_evicted_keys_total[10m])) > 0";
+        expr = "sum by (instance) (rate(redis_evicted_keys_total[10m])) > 0";
         for = "10m";
         labels = {
           severity = "warning";

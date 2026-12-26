@@ -374,7 +374,8 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum by (operation) (rate(cloudflare_r2_operation_count{bucket=~\"$bucket\"}[$__rate_interval]))"
+                        "expr": "sum by (operation) (rate(cloudflare_r2_operation_count{bucket=~\"$bucket\"}[$__rate_interval]))",
+                        "legendFormat": "{{operation}}"
                       }
                     },
                     "refId": "A",
@@ -436,7 +437,10 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "topk(10, sum by (operation) (increase(cloudflare_r2_operation_count{bucket=~\"$bucket\"}[$__range])))"
+                        "expr": "sort_desc(topk(10, sum by (operation) (increase(cloudflare_r2_operation_count{bucket=~\"$bucket\"}[$__range]))))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{operation}}"
                       }
                     },
                     "refId": "A",
@@ -450,23 +454,47 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "barchart",
-            "version": "",
+            "group": "bargauge",
+            "version": "13.1.4",
             "spec": {
               "options": {
+                "displayMode": "basic",
                 "legend": {
-                  "displayMode": "table",
-                  "placement": "right",
-                  "showLegend": true
+                  "calcs": [],
+                  "displayMode": "list",
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": false
                 },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "ops"
+                  "unit": "short",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "blue"
+                      }
+                    ]
+                  },
+                  "min": 0
                 },
                 "overrides": []
               }

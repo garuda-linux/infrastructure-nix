@@ -26,7 +26,7 @@ in
       units = [
         "compose-runner-chaotic-v4.service"
         "nginx.service"
-        "rsyncd.service"
+        "rsync.service"
         "syncthing.service"
       ];
     }
@@ -145,6 +145,10 @@ in
           add_header Permissions-Policy        "interest-cohort=()" always;
 
           # Locations
+          # pacman asks for database signatures, which do not exist
+          location ~ \.sig$ {
+              log_not_found off;
+          }
           location ~* ^.+\.log {
               default_type text/plain;
           }

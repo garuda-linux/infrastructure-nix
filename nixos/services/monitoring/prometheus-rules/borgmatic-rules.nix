@@ -77,15 +77,27 @@
         };
       }
       {
-        alert = "BorgmaticExporterDown";
-        expr = "up{job=~\".*borgmatic.*\"} == 0";
-        for = "5m";
+        alert = "BorgmaticHung";
+        expr = "node_systemd_unit_state{name=\"borgmatic.service\",state=\"activating\"} == 1";
+        for = "12h";
         labels = {
-          severity = "warning";
+          severity = "critical";
         };
         annotations = {
-          summary = "Borgmatic exporter down ({{ $labels.instance }})";
-          description = "Borgmatic prometheus exporter is down\n  Host: {{ $labels.instance }}\n  Job: {{ $labels.job }}\n  URL: {{ $labels.__address__ }}";
+          summary = "Borgmatic run hangs ({{ $labels.instance }})";
+          description = "borgmatic.service has been running for more than 12 hours, which blocks all further backups\n  Host: {{ $labels.instance }}";
+        };
+      }
+      {
+        alert = "BorgmaticNoBackupData";
+        expr = "up{job=\"borgmatic\"} unless on (instance) (borg_total_backups > 0)";
+        for = "24h";
+        labels = {
+          severity = "critical";
+        };
+        annotations = {
+          summary = "No finished backup ({{ $labels.instance }})";
+          description = "The repository has had no finished backup for 24 hours\n  Host: {{ $labels.instance }}";
         };
       }
     ];

@@ -133,7 +133,7 @@
                         "name": "${datasource}"
                       },
                       "spec": {
-                        "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=~\"node.*\", instance=~\".*web-front.*|10.0.5.10:3021|.*:31040\", mode=\"idle\"}[5m])))",
+                        "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"node-hosts\", mode=\"idle\"}[5m])))",
                         "legendFormat": "{{instance}}"
                       }
                     },
@@ -598,7 +598,7 @@
                         "name": "${lokidatasource}"
                       },
                       "spec": {
-                        "expr": "quantile_over_time(0.95, {service=\"nginx-access\", vhost=~\"$vhost\"} | label_format status=\"\", country=\"\", lat=\"\", lon=\"\", host=\"\", vhost=\"\" | unwrap req_time [5m])"
+                        "expr": "quantile_over_time(0.95, {service=\"nginx-access\", vhost=~\"$vhost\"} | status!=\"101\" | unwrap req_time [5m]) by (service)"
                       }
                     },
                     "refId": "A",
@@ -931,7 +931,19 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      }
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
@@ -999,7 +1011,7 @@
         "kind": "Panel",
         "spec": {
           "id": 7,
-          "title": "Status codes",
+          "title": "Requests / s by status",
           "description": "",
           "links": [],
           "data": {
@@ -1017,7 +1029,8 @@
                         "name": "${lokidatasource}"
                       },
                       "spec": {
-                        "expr": "sum by (status) (count_over_time({service=\"nginx-access\", vhost=~\"$vhost\"}[$__interval]))"
+                        "expr": "sum by (status) (rate({service=\"nginx-access\", vhost=~\"$vhost\"}[$__auto]))",
+                        "legendFormat": "{{status}}"
                       }
                     },
                     "refId": "A",
@@ -1104,7 +1117,8 @@
                     "thresholdsStyle": {
                       "mode": "off"
                     }
-                  }
+                  },
+                  "unit": "reqps"
                 },
                 "overrides": []
               }
@@ -1116,8 +1130,8 @@
         "kind": "Panel",
         "spec": {
           "id": 8,
-          "title": "Latency p50/p95 by vhost",
-          "description": "",
+          "title": "Slowest vhosts (p95 in range)",
+          "description": "Without WebSockets (status 101), whose request time is the length of the connection.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1134,61 +1148,78 @@
                         "name": "${lokidatasource}"
                       },
                       "spec": {
-                        "expr": "quantile_over_time(0.5, {service=\"nginx-access\", vhost=~\"$vhost\"} | label_format status=\"\", country=\"\", lat=\"\", lon=\"\" | unwrap req_time [$__interval])",
-                        "legendFormat": "p50 {{vhost}} {{host}}"
+                        "expr": "topk(15, quantile_over_time(0.95, {service=\"nginx-access\", vhost=~\"$vhost\"} | status!=\"101\" | unwrap req_time [$__range]) by (vhost))",
+                        "legendFormat": "{{vhost}}",
+                        "queryType": "instant",
+                        "instant": true,
+                        "range": false
                       }
                     },
                     "refId": "A",
                     "hidden": false
                   }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      }
+                    }
+                  }
                 },
                 {
-                  "kind": "PanelQuery",
+                  "kind": "Transformation",
+                  "group": "sortBy",
                   "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "loki",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${lokidatasource}"
-                      },
-                      "spec": {
-                        "expr": "quantile_over_time(0.95, {service=\"nginx-access\", vhost=~\"$vhost\"} | label_format status=\"\", country=\"\", lat=\"\", lon=\"\" | unwrap req_time [$__interval])",
-                        "legendFormat": "p95 {{vhost}} {{host}}"
-                      }
-                    },
-                    "refId": "B",
-                    "hidden": false
+                    "options": {
+                      "sort": [
+                        {
+                          "field": "Value #A",
+                          "desc": true
+                        }
+                      ]
+                    }
                   }
                 }
               ],
-              "transformations": [],
               "queryOptions": {}
             }
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "bargauge",
             "version": "13.1.4",
             "spec": {
               "options": {
-                "annotations": {
-                  "clustering": -1,
-                  "multiLane": false
-                },
+                "displayMode": "basic",
                 "legend": {
                   "calcs": [],
                   "displayMode": "list",
-                  "enableFacetedFilter": false,
                   "overflow": "ellipsis",
                   "placement": "bottom",
-                  "showLegend": true
+                  "showLegend": false
                 },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "single",
-                  "sort": "none"
-                }
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": true,
+                  "limit": 15
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
               },
               "fieldConfig": {
                 "defaults": {
@@ -1198,51 +1229,11 @@
                     "steps": [
                       {
                         "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
+                        "color": "blue"
                       }
                     ]
                   },
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 0,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 1,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "auto",
-                    "showValues": false,
-                    "spanNulls": false,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  }
+                  "min": 0
                 },
                 "overrides": []
               }
@@ -1306,6 +1297,252 @@
               },
               "fieldConfig": {
                 "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-13": {
+        "kind": "Panel",
+        "spec": {
+          "id": 13,
+          "title": "Open connections",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum by (instance) (nginx_connections_active)",
+                        "legendFormat": "{{instance}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.4",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-14": {
+        "kind": "Panel",
+        "spec": {
+          "id": 14,
+          "title": "Cloudflare tunnel requests by status",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum by (status_code) (rate(cloudflared_tunnel_response_by_code[$__rate_interval])) > 0",
+                        "legendFormat": "{{status_code}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.1.4",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "max",
+                    "lastNotNull"
+                  ],
+                  "displayMode": "table",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "reqps",
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
                 "overrides": []
               }
             }
@@ -1470,6 +1707,32 @@
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-8"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 56,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-13"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 56,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-14"
               }
             }
           }

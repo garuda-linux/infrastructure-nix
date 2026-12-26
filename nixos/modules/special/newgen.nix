@@ -30,20 +30,7 @@ in
       depends = [ "/" ];
     };
 
-    services.openssh = {
-      ports = [ 666 ];
-      hostKeys = [
-        {
-          type = "ed25519";
-          path = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
-        }
-        {
-          type = "rsa";
-          bits = 4096;
-          path = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
-        }
-      ];
-    };
+    services.openssh.ports = [ 666 ];
 
     services.garuda-nspawn = {
       bridgeInterface = "br0";

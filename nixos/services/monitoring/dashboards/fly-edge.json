@@ -1421,7 +1421,7 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "bps",
+                  "unit": "Bps",
                   "thresholds": {
                     "mode": "percentage",
                     "steps": [
@@ -2405,14 +2405,14 @@
               "name": "${source}"
             },
             "spec": {
-              "query": "label_values(fly_edge_data_in{app=\"$app\", region=\"$region\"}, host)",
+              "query": "label_values(fly_edge_data_in{app=\"$app\", region=~\"$region\"}, host)",
               "refId": "StandardVariableQuery"
             }
           },
           "regex": "",
           "regexApplyTo": "value",
           "sort": "disabled",
-          "definition": "label_values(fly_edge_data_in{app=\"$app\", region=\"$region\"}, host)",
+          "definition": "label_values(fly_edge_data_in{app=\"$app\", region=~\"$region\"}, host)",
           "options": [],
           "multi": false,
           "includeAll": true,

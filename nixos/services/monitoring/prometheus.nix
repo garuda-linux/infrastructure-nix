@@ -35,6 +35,52 @@ let
   mailRules = prometheusRulesFile "mail" (import ./prometheus-rules/mail-rules.nix);
 
   redisRules = prometheusRulesFile "redis" (import ./prometheus-rules/redis-rules.nix);
+
+  scrapesJob = name: lib.any (job: job.job_name == name) config.services.prometheus.scrapeConfigs;
+
+  nodeExporter = lib.mkIf cfg.prometheus.nodeExporter.enable {
+    inherit (cfg.prometheus.nodeExporter) port;
+    enable = true;
+    enabledCollectors = [
+      "systemd"
+      "processes"
+      "filesystem"
+      "textfile"
+    ]
+    ++ (
+      if config.boot.isContainer then
+        [
+          "conntrack"
+          "netdev"
+          "netstat"
+          "os"
+          "sockstat"
+          "time"
+          "uname"
+        ]
+      else
+        [
+          "cpu"
+          "cpufreq"
+          "hwmon"
+        ]
+    );
+    extraFlags = [
+      "--collector.textfile.directory=${cfg.prometheus.nodeExporter.textfileDirectory}"
+    ]
+    ++ (
+      if config.boot.isContainer then
+        [
+          # All other collectors, and the bind mounts, report the host's values again
+          "--collector.disable-defaults"
+          "--collector.filesystem.mount-points-include=^/$"
+        ]
+      else
+        [
+          "--collector.hwmon.sensor-exclude=platform_nct6775_[0-9]+;(temp(5|7|9|1[0-2])|intrusion1|fan[134])"
+        ]
+    );
+  };
 in
 {
   options.garuda.monitoring.prometheus = with lib; {
@@ -49,10 +95,11 @@ in
     };
 
     retentionTime = mkOption {
-      default = "30d";
-      type = types.str;
+      default = null;
+      type = types.nullOr types.str;
       description = mdDoc ''
         How long Prometheus retains samples before the TSDB deletes them.
+        Set to null to only bound retention by retentionSize.
       '';
     };
 
@@ -460,25 +507,7 @@ in
         ) "--storage.tsdb.retention.size=${cfg.prometheus.retentionSize}"
         ++ cfg.prometheus.extraFlags;
         exporters = {
-          node = lib.mkIf cfg.prometheus.nodeExporter.enable {
-            inherit (cfg.prometheus.nodeExporter) port;
-            enabledCollectors = [
-              "systemd"
-              "processes"
-              "cpufreq"
-              "cpu"
-              "filesystem"
-              "textfile"
-            ]
-            ++ lib.optional (!config.boot.isContainer) "hwmon";
-            # Containers see the host's /sys/class/hwmon, which duplicates every hardware alert per container
-            disabledCollectors = lib.optional config.boot.isContainer "hwmon";
-            extraFlags = [
-              "--collector.textfile.directory=${cfg.prometheus.nodeExporter.textfileDirectory}"
-              "--collector.hwmon.sensor-exclude=platform_nct6775_[0-9]+;(temp(5|7|9|1[0-2])|intrusion1|fan[134])"
-            ];
-            enable = true;
-          };
+          node = nodeExporter;
           tailscale = lib.mkIf cfg.prometheus.tailscaleExporter.enable {
             enable = true;
             inherit (cfg.prometheus.tailscaleExporter) port;
@@ -497,6 +526,10 @@ in
           postgres = lib.mkIf cfg.prometheus.postgresExporter.enable {
             inherit (cfg.prometheus.postgresExporter) port dataSourceName environmentFile;
             enable = true;
+            extraFlags = [
+              "--collector.postmaster"
+              "--collector.stat_checkpointer"
+            ];
           };
           nginx = lib.mkIf cfg.prometheus.nginxExporter.enable {
             inherit (cfg.prometheus.nginxExporter) port;
@@ -582,6 +615,8 @@ in
           ];
           metrics_path = "/metrics";
           scrape_interval = "1m";
+          # The exporter queries the remote repository on every scrape
+          scrape_timeout = "30s";
         }
         ++ builtins.concatLists (
           map (app: [
@@ -641,11 +676,11 @@ in
               ];
             }
           ];
-          # Drop per-country per-host breakdowns: ~10k series each, unused by any dashboard
+          # Drop per-country per-host and per-ASN breakdowns: ~10k series each, unused by any dashboard
           metric_relabel_configs = [
             {
               source_labels = [ "__name__" ];
-              regex = "cloudflare_zone_requests_(origin_)?status_country_host";
+              regex = "cloudflare_zone_(requests_(origin_)?status_country_host|(requests|bandwidth)_asn)";
               action = "drop";
             }
           ];
@@ -659,9 +694,9 @@ in
         ++ lib.optional (lib.length cfg.prometheus.smartctlTargets > 0) smartctlRules
         ++ lib.optional (lib.length cfg.prometheus.borgmaticTargets > 0) borgmaticRules
         ++ lib.optional cfg.prometheus.postgresExporter.enable postgresRules
-        ++ lib.optional cfg.prometheus.nginxExporter.enable nginxRules
-        ++ lib.optional cfg.prometheus.postfixExporter.enable mailRules
-        ++ lib.optional cfg.prometheus.redisExporter.enable redisRules
+        ++ lib.optional (scrapesJob "nginx") nginxRules
+        ++ lib.optional (scrapesJob "app-postfix") mailRules
+        ++ lib.optional (scrapesJob "app-redis") redisRules
         ++ cfg.prometheus.ruleFiles;
       };
 
@@ -779,24 +814,7 @@ in
           ++ lib.optional cfg.prometheus.redisExporter.enable cfg.prometheus.redisExporter.port
           ++ lib.optional cfg.prometheus.postfixExporter.enable cfg.prometheus.postfixExporter.port
         );
-        services.prometheus.exporters.node = lib.mkIf cfg.prometheus.nodeExporter.enable {
-          inherit (cfg.prometheus.nodeExporter) port;
-          enabledCollectors = [
-            "systemd"
-            "processes"
-            "cpufreq"
-            "cpu"
-            "filesystem"
-            "textfile"
-          ]
-          ++ lib.optional (!config.boot.isContainer) "hwmon";
-          disabledCollectors = lib.optional config.boot.isContainer "hwmon";
-          extraFlags = [
-            "--collector.textfile.directory=${cfg.prometheus.nodeExporter.textfileDirectory}"
-            "--collector.hwmon.sensor-exclude=platform_nct6775_[0-9]+;(temp(5|7|9|1[0-2])|intrusion1|fan[134])"
-          ];
-          enable = true;
-        };
+        services.prometheus.exporters.node = nodeExporter;
         services.prometheus.exporters.smartctl = lib.mkIf cfg.prometheus.smartctlExporter.enable {
           inherit (cfg.prometheus.smartctlExporter) port;
           enable = true;

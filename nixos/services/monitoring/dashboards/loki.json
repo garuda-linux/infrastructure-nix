@@ -53,7 +53,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(loki_log_messages_total)",
+                        "expr": "sum(loki_distributor_lines_received_total)",
                         "instant": false,
                         "interval": "",
                         "legendFormat": ""
@@ -170,7 +170,7 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "percent",
+                  "unit": "percentunit",
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -2534,7 +2534,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "prometheus_notifications_alertmanagers_discovered",
+                        "expr": "count(ALERTS{alertname!=\"Watchdog\",alertstate=\"firing\"}) or vector(0)",
                         "format": "time_series",
                         "instant": true,
                         "interval": "",
@@ -2620,7 +2620,7 @@
                       "spec": {
                         "expr": "sum(rate(loki_cache_request_duration_seconds_count[5m])) by (name)",
                         "interval": "",
-                        "legendFormat": "{{method}}"
+                        "legendFormat": "{{name}}"
                       }
                     },
                     "refId": "A",
@@ -2661,7 +2661,7 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "s",
+                  "unit": "reqps",
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -3035,26 +3035,6 @@
                       }
                     },
                     "refId": "C",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "expr": "",
-                        "interval": "",
-                        "legendFormat": ""
-                      }
-                    },
-                    "refId": "D",
                     "hidden": false
                   }
                 }
@@ -3850,7 +3830,7 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "percent",
+                  "unit": "none",
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -4299,9 +4279,9 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(loki_log_messages_total[5m])) by (level)",
+                        "expr": "sum(rate(loki_distributor_lines_received_total[$__rate_interval]))",
                         "interval": "",
-                        "legendFormat": "{{ level }}"
+                        "legendFormat": "lines"
                       }
                     },
                     "refId": "A",

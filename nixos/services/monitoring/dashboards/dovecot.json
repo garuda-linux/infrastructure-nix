@@ -61,7 +61,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "dovecot_imap_command_duration_seconds_total{instance=\"$instance\"} - dovecot_imap_command_duration_seconds_total{instance=\"$instance\"} offset $__interval",
+                        "expr": "increase(dovecot_imap_command_duration_seconds_total{instance=\"$instance\"}[$__rate_interval])",
                         "interval": "$__interval",
                         "legendFormat": "{{cmd_name}}{{tagged_reply_state}}"
                       }
@@ -82,7 +82,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "dovecot_imap_command_duration_seconds_sum{instance=\"$instance\"} - dovecot_imap_command_duration_seconds_sum{instance=\"$instance\"} offset $__interval",
+                        "expr": "increase(dovecot_imap_command_duration_seconds_sum{instance=\"$instance\"}[$__rate_interval])",
                         "interval": "$__interval",
                         "legendFormat": "All commands"
                       }
@@ -293,7 +293,8 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(dovecot_mail_delivery_duration_seconds_total{instance=\"$instance\"}[5m]))"
+                        "expr": "sum(rate(dovecot_mail_delivery_duration_seconds_total{instance=\"$instance\"}[5m]))",
+                        "legendFormat": "delivery"
                       }
                     },
                     "refId": "A",
@@ -312,7 +313,9 @@
             "spec": {
               "options": {},
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "s"
+                },
                 "overrides": []
               }
             }
@@ -342,7 +345,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "dovecot_auth_success_total{instance=\"$instance\"} - dovecot_auth_success_total{instance=\"$instance\"} offset $__interval",
+                        "expr": "increase(dovecot_auth_success_total{instance=\"$instance\"}[$__rate_interval])",
                         "interval": "$__interval",
                         "legendFormat": "Success Auth"
                       }
@@ -363,7 +366,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "dovecot_auth_failure_total{instance=\"$instance\"} - dovecot_auth_failure_total{instance=\"$instance\"} offset $__interval",
+                        "expr": "increase(dovecot_auth_failure_total{instance=\"$instance\"}[$__rate_interval])",
                         "interval": "$__interval",
                         "legendFormat": "Failed Auth"
                       }
@@ -488,7 +491,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "dovecot_auth_success_duration_seconds_total{instance=\"$instance\"} - dovecot_auth_success_duration_seconds_total{instance=\"$instance\"} offset $__interval",
+                        "expr": "increase(dovecot_auth_success_duration_seconds_total{instance=\"$instance\"}[$__rate_interval])",
                         "interval": "$__interval",
                         "legendFormat": "Auth Success Duration"
                       }
@@ -509,7 +512,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "dovecot_auth_failure_duration_seconds_total{instance=\"$instance\"} - dovecot_auth_failure_duration_seconds_total{instance=\"$instance\"} offset $__interval",
+                        "expr": "increase(dovecot_auth_failure_duration_seconds_total{instance=\"$instance\"}[$__rate_interval])",
                         "interval": "$__interval",
                         "legendFormat": "Auth Failure Duration"
                       }
@@ -650,7 +653,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "dovecot_imap_command_total{instance=\"$instance\"} - dovecot_imap_command_total{instance=\"$instance\"} offset $__interval",
+                        "expr": "increase(dovecot_imap_command_total{instance=\"$instance\"}[$__rate_interval])",
                         "interval": "$__interval",
                         "legendFormat": "{{cmd_name}}{{tagged_reply_state}}"
                       }
@@ -671,7 +674,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "dovecot_imap_command_count{instance=\"$instance\"} - dovecot_imap_command_count{instance=\"$instance\"} offset $__interval",
+                        "expr": "increase(dovecot_imap_command_count{instance=\"$instance\"}[$__rate_interval])",
                         "interval": "$__interval",
                         "legendFormat": "All Commands"
                       }
@@ -877,7 +880,7 @@
       "garuda"
     ],
     "timeSettings": {
-      "from": "now-5m",
+      "from": "now-6h",
       "to": "now",
       "autoRefresh": "5s",
       "autoRefreshIntervals": [

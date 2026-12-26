@@ -299,7 +299,7 @@
               hooks = {
                 check-json.enable = true;
                 check-yaml.enable = true;
-                commitizen.enable = true;
+                convco.enable = true;
                 detect-private-keys.enable = true;
                 ripsecrets.enable = true;
                 treefmt = {

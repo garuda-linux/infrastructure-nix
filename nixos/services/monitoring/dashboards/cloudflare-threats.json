@@ -55,7 +55,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(increase(cloudflare_zone_threats_total{zone=~\"$zone\"}[$__range]))"
+                        "expr": "sum(sum_over_time(cloudflare_zone_threats_total{zone=~\"$zone\"}[$__range]))"
                       }
                     },
                     "refId": "A",
@@ -116,7 +116,10 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "topk(10, sum by (action) (increase(cloudflare_zone_firewall_events_count{zone=~\"$zone\"}[$__range])))"
+                        "expr": "sort_desc(topk(10, sum by (action) (sum_over_time(cloudflare_zone_firewall_events_count{zone=~\"$zone\"}[$__range]))))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{action}}"
                       }
                     },
                     "refId": "A",
@@ -130,12 +133,48 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "barchart",
-            "version": "",
+            "group": "bargauge",
+            "version": "13.1.4",
             "spec": {
-              "options": {},
+              "options": {
+                "displayMode": "basic",
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
+              },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "short",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "orange"
+                      }
+                    ]
+                  },
+                  "min": 0
+                },
                 "overrides": []
               }
             }
@@ -164,7 +203,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "label_replace(topk(15, sum by (country) (increase(cloudflare_zone_threats_country{zone=~\"$zone\"}[$__range]))), \"lookup\", \"$1\", \"country\", \"(.*)\")",
+                        "expr": "label_replace(topk(15, sum by (country) (sum_over_time(cloudflare_zone_threats_country{zone=~\"$zone\"}[$__range]))), \"lookup\", \"$1\", \"country\", \"(.*)\")",
                         "format": "table",
                         "instant": true
                       }
@@ -283,7 +322,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(increase(cloudflare_zone_firewall_events_count{zone=~\"$zone\",action=\"block\"}[$__range]))"
+                        "expr": "sum(sum_over_time(cloudflare_zone_firewall_events_count{zone=~\"$zone\",action=\"block\"}[$__range]))"
                       }
                     },
                     "refId": "A",
@@ -344,7 +383,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(increase(cloudflare_zone_firewall_events_count{zone=~\"$zone\",action=~\"managed_challenge|managed_challenge_interactive_solved|link_maze_injected\"}[$__range]))"
+                        "expr": "sum(sum_over_time(cloudflare_zone_firewall_events_count{zone=~\"$zone\",action=~\"managed_challenge|managed_challenge_interactive_solved|link_maze_injected\"}[$__range]))"
                       }
                     },
                     "refId": "A",
@@ -405,7 +444,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(increase(cloudflare_zone_requests_status{zone=~\"$zone\",status=~\"4..|5..\"}[$__range]))"
+                        "expr": "sum(sum_over_time(cloudflare_zone_requests_status{zone=~\"$zone\",status=~\"4..|5..\"}[$__range]))"
                       }
                     },
                     "refId": "A",
@@ -466,7 +505,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum by (zone) (rate(cloudflare_zone_threats_total{zone=~\"$zone\"}[$__rate_interval]))",
+                        "expr": "sum by (zone) (sum_over_time(cloudflare_zone_threats_total{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "{{zone}}"
                       }
                     },
@@ -517,7 +556,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum by (action) (rate(cloudflare_zone_firewall_events_count{zone=~\"$zone\"}[$__rate_interval]))",
+                        "expr": "sum by (action) (sum_over_time(cloudflare_zone_firewall_events_count{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "{{action}}"
                       }
                     },
@@ -568,7 +607,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum by (status) (rate(cloudflare_zone_requests_status{zone=~\"$zone\",status=~\"4..|5..\"}[$__rate_interval]))",
+                        "expr": "sum by (status) (sum_over_time(cloudflare_zone_requests_status{zone=~\"$zone\",status=~\"4..|5..\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "{{status}}"
                       }
                     },
@@ -619,7 +658,10 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "topk(15, sum by (country) (increase(cloudflare_zone_threats_country{zone=~\"$zone\"}[$__range])))"
+                        "expr": "sort_desc(topk(15, sum by (country) (sum_over_time(cloudflare_zone_threats_country{zone=~\"$zone\"}[$__range]))))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{country}}"
                       }
                     },
                     "refId": "A",
@@ -633,12 +675,48 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "barchart",
-            "version": "",
+            "group": "bargauge",
+            "version": "13.1.4",
             "spec": {
-              "options": {},
+              "options": {
+                "displayMode": "basic",
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
+              },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "short",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "min": 0
+                },
                 "overrides": []
               }
             }
@@ -667,7 +745,10 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "topk(10, sum by (type) (increase(cloudflare_zone_threats_type{zone=~\"$zone\"}[$__range])))"
+                        "expr": "sort_desc(topk(10, sum by (type) (sum_over_time(cloudflare_zone_threats_type{zone=~\"$zone\"}[$__range]))))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{type}}"
                       }
                     },
                     "refId": "A",
@@ -681,12 +762,48 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "barchart",
-            "version": "",
+            "group": "bargauge",
+            "version": "13.1.4",
             "spec": {
-              "options": {},
+              "options": {
+                "displayMode": "basic",
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
+              },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "short",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "min": 0
+                },
                 "overrides": []
               }
             }

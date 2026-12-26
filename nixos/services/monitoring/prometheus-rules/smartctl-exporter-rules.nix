@@ -99,18 +99,6 @@
           description = "Device is wearing out on {{ $labels.instance }} drive {{ $labels.device }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
-      {
-        alert = "SMARTDeviceInterfaceSpeedBelowMaximum";
-        expr = "smartctl_device_interface_speed{speed_type=\"current\"} != on(device, instance) smartctl_device_interface_speed{speed_type=\"max\"}";
-        for = "0m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "SMART device interface speed below maximum (instance {{ $labels.instance }})";
-          description = "Device interface on {{ $labels.instance }} drive {{ $labels.device }} is linked below its negotiated max speed, which may indicate a failing cable, connector, or backplane.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
     ];
   }
 ]

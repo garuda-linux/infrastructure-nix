@@ -57,7 +57,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "avg(smartctl_device_temperature{instance=~\"$node\", device=~\"$disk\"} * on(instance, device, job) group_left(interface,serial_number,model_name) smartctl_device{interface=~\"$type\",serial_number=~\"$serial_number\",model_name=~\"$device_model\"}) by (instance,device,model_name)",
+                        "expr": "avg(smartctl_device_temperature{temperature_type=\"current\", instance=~\"$node\", device=~\"$disk\"} * on(instance, device, job) group_left(interface,serial_number,model_name) smartctl_device{interface=~\"$type\",serial_number=~\"$serial_number\",model_name=~\"$device_model\"}) by (instance,device,model_name)",
                         "format": "time_series",
                         "instant": false,
                         "interval": "1m",
@@ -967,7 +967,8 @@
                     "thresholdsStyle": {
                       "mode": "off"
                     }
-                  }
+                  },
+                  "noValue": "None"
                 },
                 "overrides": []
               }
@@ -1571,7 +1572,8 @@
                     "thresholdsStyle": {
                       "mode": "off"
                     }
-                  }
+                  },
+                  "noValue": "None"
                 },
                 "overrides": [
                   {

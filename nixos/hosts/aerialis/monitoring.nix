@@ -15,6 +15,18 @@ let
     "prometheus-tailscale-exporter.service"
     "loki.service"
   ];
+
+  # Only the failed and activating states are used, the others are 60% of the unit series
+  metric_relabel_configs = [
+    {
+      source_labels = [
+        "__name__"
+        "state"
+      ];
+      regex = "node_systemd_unit_state;(active|inactive|deactivating)";
+      action = "drop";
+    }
+  ];
 in
 {
   imports = sources.defaultModules ++ [
@@ -103,6 +115,7 @@ in
       scrapeConfigs = [
         {
           job_name = "node-hosts";
+          inherit metric_relabel_configs;
           static_configs = map (t: {
             targets = [ t.target ];
             labels = {
@@ -112,6 +125,7 @@ in
         }
         {
           job_name = "node-aerialis-containers";
+          inherit metric_relabel_configs;
           static_configs = map (t: {
             targets = [ t.target ];
             labels = {
@@ -122,6 +136,7 @@ in
       ]
       ++ lib.mapAttrsToList (host: targets: {
         job_name = "node-${host}-containers";
+        inherit metric_relabel_configs;
         static_configs = map (t: {
           targets = [ t.target ];
           labels = {
@@ -157,6 +172,7 @@ in
         }
         {
           job_name = "node-chaotic-mirrors";
+          inherit metric_relabel_configs;
           static_configs = map (m: {
             targets = [ m.target ];
             labels = {

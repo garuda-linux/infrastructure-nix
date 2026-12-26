@@ -28,32 +28,6 @@
           description = "The replication role (primary/replica) of {{ $labels.instance }} has just changed, which usually indicates a failover happened. Verify whether this was expected.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
-      # See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
-      {
-        alert = "PostgresqlBloatIndexHigh";
-        expr = "pg_bloat_btree_bloat_pct > 80 and on (idxname) (pg_bloat_btree_real_size > 100000000)";
-        for = "1h";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql bloat index high (> 80%) (instance {{ $labels.instance }})";
-          description = "The index {{ $labels.idxname }} is bloated. You should execute `REINDEX INDEX CONCURRENTLY {{ $labels.idxname }};`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      # See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
-      {
-        alert = "PostgresqlBloatTableHigh";
-        expr = "pg_bloat_table_bloat_pct > 80 and on (relname) (pg_bloat_table_real_size > 200000000)";
-        for = "1h";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql bloat table high (> 80%) (instance {{ $labels.instance }})";
-          description = "The table {{ $labels.relname }} is bloated. You should execute `VACUUM {{ $labels.relname }};`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
       # 2 minutes is a rough default; normal transaction duration depends on your workload (OLTP vs batch/reporting queries) — adjust based on your baseline.
       {
         alert = "PostgresqlLongRunningTransaction";
@@ -65,18 +39,6 @@
         annotations = {
           summary = "Postgresql long-running transaction (instance {{ $labels.instance }})";
           description = "A transaction on database {{ $labels.datname }} has been running for more than 2 minutes, which can hold locks, cause table bloat, and delay replication.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
-        alert = "PostgresqlLowCacheHitRate";
-        expr = "sum by (datname) (rate(pg_stat_database_blks_hit{datname!~\"template.*|postgres\",datid!=\"0\"}[5m])) / (sum by (datname) (rate(pg_stat_database_blks_hit{datname!~\"template.*|postgres\",datid!=\"0\"}[5m])) + sum by (datname) (rate(pg_stat_database_blks_read{datname!~\"template.*|postgres\",datid!=\"0\"}[5m]))) < 0.90 and (sum by (datname) (rate(pg_stat_database_blks_hit{datname!~\"template.*|postgres\",datid!=\"0\"}[5m])) + sum by (datname) (rate(pg_stat_database_blks_read{datname!~\"template.*|postgres\",datid!=\"0\"}[5m]))) > 0";
-        for = "15m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql low cache hit rate (instance {{ $labels.instance }})";
-          description = "PostgreSQL buffer cache hit rate for database {{ $labels.datname }} is {{ $value | humanizePercentage }}, below the 90% target, indicating heavy disk I/O; consider increasing shared_buffers.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -152,32 +114,6 @@
           description = "Postgresql seems to be processing very few transactions\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
-      # 10-day staleness window is a rough default; how concerning a vacuum delay is depends on the table's update rate — adjust based on your workload.
-      {
-        alert = "PostgresqlTableNotAutoVacuumed";
-        expr = "((pg_stat_user_tables_n_tup_del + pg_stat_user_tables_n_tup_upd + pg_stat_user_tables_n_tup_hot_upd) > pg_settings_autovacuum_vacuum_threshold) and (time() - pg_stat_user_tables_last_autovacuum) > 60 * 60 * 24 * 10";
-        for = "0m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql table not auto vacuumed (instance {{ $labels.instance }})";
-          description = "Table {{ $labels.relname }} has not been auto vacuumed for 10 days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      # 10-day staleness window is a rough default; how concerning an analyze delay is depends on the table's update rate — adjust based on your workload.
-      {
-        alert = "PostgresqlTableNotAutoAnalyzed";
-        expr = "((pg_stat_user_tables_n_tup_del + pg_stat_user_tables_n_tup_upd + pg_stat_user_tables_n_tup_hot_upd) > pg_settings_autovacuum_analyze_threshold) and (time() - pg_stat_user_tables_last_autoanalyze) > 24 * 60 * 60 * 10";
-        for = "0m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql table not auto analyzed (instance {{ $labels.instance }})";
-          description = "Table {{ $labels.relname }} has not been auto analyzed for 10 days\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
       {
         alert = "PostgresqlDeadLocks";
         expr = "increase(pg_stat_database_deadlocks{datname!~\"template.*|postgres\",datid!=\"0\"}[1m]) > 5";
@@ -202,56 +138,6 @@
           description = "Ratio of transactions being aborted compared to committed is > 10 %\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
-      # pg_txid_current is not a default postgres_exporter metric. You need to define a custom query. See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
-      {
-        alert = "PostgresqlLowXidConsumption";
-        expr = "rate(pg_txid_current[1m]) < 5";
-        for = "2m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql low XID consumption (instance {{ $labels.instance }})";
-          description = "Postgresql seems to be consuming transaction IDs very slowly\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
-        alert = "PostgresqlUnusedReplicationSlot";
-        expr = "(pg_replication_slots_active == 0) and (pg_replication_is_replica == 0)";
-        for = "10m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql unused replication slot (instance {{ $labels.instance }})";
-          description = "Unused Replication Slots\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
-        alert = "PostgresqlTooManyDeadTuples";
-        expr = "((pg_stat_user_tables_n_dead_tup > 10000) / (pg_stat_user_tables_n_live_tup + pg_stat_user_tables_n_dead_tup)) >= 0.1 and (pg_stat_user_tables_n_live_tup + pg_stat_user_tables_n_dead_tup) > 0";
-        for = "2m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql too many dead tuples (instance {{ $labels.instance }})";
-          description = "PostgreSQL dead tuples is too large\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      # See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
-      {
-        alert = "PostgresqlInvalidIndex";
-        expr = "pg_general_index_info_pg_relation_size{indexrelname=~\".*ccnew.*\"}";
-        for = "6h";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql invalid index (instance {{ $labels.instance }})";
-          description = "The table {{ $labels.relname }} has an invalid index: {{ $labels.indexrelname }}. You should execute `DROP INDEX {{ $labels.indexrelname }};`\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
       # 5s threshold is a rough default; acceptable lag depends on your network and replication workload — adjust based on your baseline.
       {
         alert = "PostgresqlReplicationLag";
@@ -268,7 +154,7 @@
       # 50% split is a rough default; write-heavy workloads naturally request more checkpoints. If this fires often, tune checkpoint_timeout/max_wal_size rather than just this threshold.
       {
         alert = "PostgresqlTooManyCheckpointsRequested";
-        expr = "rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) / (rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) + rate(pg_stat_bgwriter_checkpoints_req_total[5m])) < 0.5 and (rate(pg_stat_bgwriter_checkpoints_timed_total[5m]) + rate(pg_stat_bgwriter_checkpoints_req_total[5m])) > 0";
+        expr = "rate(pg_stat_checkpointer_num_timed_total[5m]) / (rate(pg_stat_checkpointer_num_timed_total[5m]) + rate(pg_stat_checkpointer_num_requested_total[5m])) < 0.5 and (rate(pg_stat_checkpointer_num_timed_total[5m]) + rate(pg_stat_checkpointer_num_requested_total[5m])) > 0";
         for = "5m";
         labels = {
           severity = "warning";
@@ -276,19 +162,6 @@
         annotations = {
           summary = "Postgresql too many checkpoints requested (instance {{ $labels.instance }})";
           description = "More than half of the checkpoints on {{ $labels.instance }} are unscheduled (requested) rather than timed, which usually means checkpoint_timeout or max_wal_size needs tuning.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      # pg_stat_ssl_compression is not a default postgres_exporter metric and is only available on PostgreSQL 9.5-13 (removed in PG 14). See https://github.com/samber/awesome-prometheus-alerts/issues/289#issuecomment-1164842737
-      {
-        alert = "PostgresqlSslCompressionActive";
-        expr = "sum by (instance) (pg_stat_ssl_compression) > 0";
-        for = "0m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postgresql SSL compression active (instance {{ $labels.instance }})";
-          description = "Database allows connections with SSL compression enabled. This may add significant jitter in replication delay. Replicas should turn off SSL compression via `sslcompression=0` in `recovery.conf`.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {

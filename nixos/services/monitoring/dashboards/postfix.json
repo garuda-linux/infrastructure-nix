@@ -583,10 +583,10 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "avg(postfix_showq_message_age_seconds_count{instance=~\"$instance\"}) by (instance)",
+                        "expr": "sum(postfix_showq_message_age_seconds_sum{instance=~\"$instance\"}) by (instance) / sum(postfix_showq_message_age_seconds_count{instance=~\"$instance\"}) by (instance)",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "{{ instance }} {{ queue }}"
+                        "legendFormat": "{{ instance }}"
                       }
                     },
                     "refId": "A",
@@ -661,7 +661,9 @@
                 }
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "s"
+                },
                 "overrides": []
               }
             }
@@ -1204,7 +1206,7 @@
         "kind": "Panel",
         "spec": {
           "id": 3,
-          "title": "Rejection ratio",
+          "title": "Rejections per connection",
           "description": "",
           "links": [],
           "data": {
@@ -1222,7 +1224,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "rate(postfix_cleanup_messages_rejected_total{instance=~\"$instance\"}[5m])",
+                        "expr": "sum by (instance) (rate(postfix_smtpd_messages_rejected_total{instance=~\"$instance\"}[$__rate_interval])) / sum by (instance) (rate(postfix_smtpd_connects_total{instance=~\"$instance\"}[$__rate_interval]))",
                         "legendFormat": "{{ instance }}"
                       }
                     },
@@ -1298,7 +1300,9 @@
                 }
               },
               "fieldConfig": {
-                "defaults": {},
+                "defaults": {
+                  "unit": "none"
+                },
                 "overrides": []
               }
             }
@@ -1327,49 +1331,11 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "rate(postfix_smtp_deferred_messages_total{instance=~\"$instance\"}[5m])",
-                        "legendFormat": "deferred"
+                        "expr": "sum by (status) (rate(postfix_smtp_messages_processed_total{instance=~\"$instance\"}[$__rate_interval]))",
+                        "legendFormat": "{{ status }}"
                       }
                     },
                     "refId": "A",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "expr": "rate(postfix_bounce_non_delivery_notification_total{instance=~\"$instance\"}[5m])",
-                        "legendFormat": "bounced"
-                      }
-                    },
-                    "refId": "B",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "expr": "rate(postfix_qmgr_messages_expired_total{instance=~\"$instance\"}[5m])",
-                        "legendFormat": "expired"
-                      }
-                    },
-                    "refId": "C",
                     "hidden": false
                   }
                 },
@@ -1403,6 +1369,93 @@
             "version": "",
             "spec": {
               "options": {},
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-42": {
+        "kind": "Panel",
+        "spec": {
+          "id": 42,
+          "title": "Delivery delay",
+          "description": "Outgoing mails by the time from arrival to delivery.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum by (le) (increase(postfix_smtp_delivery_delay_seconds_bucket{instance=~\"$instance\"}[$__rate_interval]))",
+                        "legendFormat": "{{le}}",
+                        "instant": false,
+                        "range": true,
+                        "format": "heatmap"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "heatmap",
+            "version": "13.1.4",
+            "spec": {
+              "options": {
+                "calculate": false,
+                "cellGap": 1,
+                "cellValues": {
+                  "unit": "short"
+                },
+                "color": {
+                  "exponent": 0.5,
+                  "fill": "dark-orange",
+                  "mode": "scheme",
+                  "reverse": false,
+                  "scale": "exponential",
+                  "scheme": "Oranges",
+                  "steps": 64
+                },
+                "filterValues": {
+                  "le": 1e-09
+                },
+                "legend": {
+                  "show": true
+                },
+                "rowsFrame": {
+                  "layout": "auto"
+                },
+                "tooltip": {
+                  "mode": "single",
+                  "showColorScale": false,
+                  "yHistogram": false
+                },
+                "yAxis": {
+                  "axisPlacement": "left",
+                  "reverse": false,
+                  "unit": "s"
+                }
+              },
               "fieldConfig": {
                 "defaults": {},
                 "overrides": []
@@ -1633,6 +1686,19 @@
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-27"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 14,
+                        "width": 24,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-42"
                         }
                       }
                     }

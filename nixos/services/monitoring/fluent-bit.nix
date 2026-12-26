@@ -12,6 +12,8 @@ let
   ]
   ++ lib.optional (config.services.borgmatic.enable or false) "borgmatic.service";
 
+  systemdUnits = cfg.fluent-bit.systemdUnits ++ cfg.fluent-bit.extraSystemdUnits;
+
   journalLokiOutput = match: {
     name = "loki";
     inherit match;
@@ -112,9 +114,9 @@ in
                   read_from_tail = true;
                   strip_underscores = true;
                   lowercase = true;
-                  systemd_filter = map (unit: "_SYSTEMD_UNIT=${unit}") (
-                    cfg.fluent-bit.systemdUnits ++ cfg.fluent-bit.extraSystemdUnits
-                  );
+                  systemd_filter =
+                    map (unit: "_SYSTEMD_UNIT=${unit}") systemdUnits
+                    ++ lib.optional (!config.boot.isContainer) "_TRANSPORT=kernel";
                   systemd_filter_type = "or";
                 }
               ]
@@ -150,7 +152,17 @@ in
                   logical_op = "or";
                   exclude = "$message level=(info|debug)";
                 }
-              ];
+              ]
+              # Compose repeats the container output that docker.service already ships
+              ++ lib.optional (lib.elem "docker.service" systemdUnits) {
+                name = "grep";
+                match = "host.*";
+                logical_op = "and";
+                exclude = [
+                  "$systemd_unit ^compose-runner-"
+                  "$message ^\\S+\\s+\\|(\\s|$)"
+                ];
+              };
 
               outputs = [
                 (journalLokiOutput "host.*")

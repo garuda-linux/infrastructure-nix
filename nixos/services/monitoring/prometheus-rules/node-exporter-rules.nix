@@ -45,15 +45,15 @@ in
       }
       {
         alert = "HostMemoryUnderMemoryPressure";
-        expr = "rate(node_vmstat_pgmajfault[5m]) > 1000";
-        for = "10m";
+        expr = "rate(node_pressure_memory_stalled_seconds_total[5m]) > 0.1";
+        for = "5m";
         labels = {
           severity = "warning";
           scope = "host";
         };
         annotations = {
           summary = "Host memory under memory pressure (instance {{ $labels.instance }})";
-          description = "The node is under heavy memory pressure. High rate of major page faults ({{ $value }}/s).\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          description = "All tasks are waiting for memory {{ $value | humanizePercentage }} of the time.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -96,21 +96,8 @@ in
         };
       }
       {
-        alert = "HostDiskIOUtilizationHigh";
-        expr = "rate(node_disk_io_time_seconds_total{job!~\"node-(stormwing|hope)-containers\",job!=\"node-chaotic-mirrors\"}[5m]) > .80";
-        for = "0m";
-        labels = {
-          severity = "warning";
-          scope = "host";
-        };
-        annotations = {
-          summary = "Host disk IO utilization high (instance {{ $labels.instance }})";
-          description = "Disk utilization is high (> 80%)\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
         alert = "HostOutOfDiskSpace";
-        expr = "max by (instance, job, device, fstype) (node_filesystem_avail_bytes{fstype!~\"^(fuse.*|tmpfs|ramfs|cifs|nfs)\"} / node_filesystem_size_bytes and on (instance, device, mountpoint) node_filesystem_readonly == 0) < .10";
+        expr = "max by (instance, job, device, fstype) (node_filesystem_avail_bytes{fstype!~\"^(fuse.*|tmpfs|ramfs|cifs|nfs)\",job!~\"node-.+-containers\"} / node_filesystem_size_bytes and on (instance, device, mountpoint) node_filesystem_readonly == 0) < .10";
         for = "2m";
         labels = {
           severity = "critical";
@@ -137,7 +124,7 @@ in
       }
       {
         alert = "HostOutOfInodes";
-        expr = "max by (instance, job, device, fstype) (node_filesystem_files_free{fstype!~\"^(fuse.*|tmpfs|ramfs|cifs|nfs)\"} / node_filesystem_files > 0 and on (instance, device, mountpoint) node_filesystem_readonly == 0) < .10";
+        expr = "max by (instance, job, device, fstype) (node_filesystem_files_free{fstype!~\"^(fuse.*|tmpfs|ramfs|cifs|nfs)\",job!~\"node-.+-containers\"} / node_filesystem_files > 0 and on (instance, device, mountpoint) node_filesystem_readonly == 0) < .10";
         for = "2m";
         labels = {
           severity = "critical";
@@ -241,7 +228,7 @@ in
       {
         alert = "HostCPUHighIowait";
         expr = "avg without (cpu) (rate(node_cpu_seconds_total{mode=\"iowait\",job!=\"node-chaotic-mirrors\"}[5m])) > .10";
-        for = "0m";
+        for = "15m";
         labels = {
           severity = "warning";
           scope = "host";
@@ -292,7 +279,7 @@ in
       }
       {
         alert = "HostSystemdServiceCrashed";
-        expr = "(node_systemd_unit_state{state=\"failed\"} == 1)";
+        expr = "(node_systemd_unit_state{state=\"failed\",name!~\"run-.+\"} == 1)";
         for = "15m";
         labels = {
           severity = "warning";
@@ -304,7 +291,8 @@ in
       }
       {
         alert = "HostPhysicalComponentTooHot";
-        expr = "node_hwmon_temp_celsius > node_hwmon_temp_max_celsius";
+        # The CPU often reaches its 80°C limit, HostCpuTooHot covers it. nct6775 temp8 is the CPU as well.
+        expr = "node_hwmon_temp_celsius{chip!~\"platform_coretemp_.*\"} > node_hwmon_temp_max_celsius unless on (instance, chip, sensor) node_hwmon_temp_celsius{chip=~\"platform_nct6775_.*\",sensor=\"temp8\"}";
         for = "5m";
         labels = {
           severity = "warning";
@@ -326,32 +314,6 @@ in
         annotations = {
           summary = "Host node overtemperature alarm (instance {{ $labels.instance }})";
           description = "Physical node temperature alarm triggered\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
-        alert = "HostSoftwareRAIDInsufficientDrives";
-        expr = "((node_md_disks_required - ignoring(state) node_md_disks{state=\"active\"}) > 0)";
-        for = "0m";
-        labels = {
-          severity = "critical";
-          scope = "host";
-        };
-        annotations = {
-          summary = "Host software RAID insufficient drives (instance {{ $labels.instance }})";
-          description = "MD RAID array {{ $labels.device }} on {{ $labels.instance }} has insufficient drives remaining.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
-        alert = "HostSoftwareRAIDDiskFailure";
-        expr = "(node_md_disks{state=\"failed\"} > 0)";
-        for = "2m";
-        labels = {
-          severity = "warning";
-          scope = "host";
-        };
-        annotations = {
-          summary = "Host software RAID disk failure (instance {{ $labels.instance }})";
-          description = "MD RAID array {{ $labels.device }} on {{ $labels.instance }} needs attention.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -381,32 +343,6 @@ in
         };
       }
       {
-        alert = "HostEDACCorrectableErrorsDetected";
-        expr = "(increase(node_edac_correctable_errors_total[1m]) > 0)";
-        for = "0m";
-        labels = {
-          severity = "info";
-          scope = "host";
-        };
-        annotations = {
-          summary = "Host EDAC Correctable Errors detected (instance {{ $labels.instance }})";
-          description = "Host {{ $labels.instance }} has had {{ printf \"%.0f\" $value }} correctable memory errors reported by EDAC in the last 1 minute.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
-        alert = "HostEDACUncorrectableErrorsDetected";
-        expr = "(node_edac_uncorrectable_errors_total > 0)";
-        for = "0m";
-        labels = {
-          severity = "warning";
-          scope = "host";
-        };
-        annotations = {
-          summary = "Host EDAC Uncorrectable Errors detected (instance {{ $labels.instance }})";
-          description = "Host {{ $labels.instance }} has had {{ printf \"%.0f\" $value }} uncorrectable memory errors reported by EDAC.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
         alert = "HostNetworkReceiveErrors";
         expr = "(rate(node_network_receive_errs_total[2m]) / rate(node_network_receive_packets_total[2m]) > 0.01) and rate(node_network_receive_packets_total[2m]) > 0";
         for = "2m";
@@ -430,18 +366,6 @@ in
         annotations = {
           summary = "Host Network Transmit Errors (instance {{ $labels.instance }})";
           description = "Host {{ $labels.instance }} interface {{ $labels.device }} has encountered {{ printf \"%.0f\" $value }} transmit errors in the last two minutes.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
-        };
-      }
-      {
-        alert = "HostNetworkBondDegraded";
-        expr = "((node_bonding_active - node_bonding_slaves) != 0)";
-        for = "2m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Host Network Bond Degraded (instance {{ $labels.instance }})";
-          description = "Bond \"{{ $labels.device }}\" degraded on \"{{ $labels.instance }}\".\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -484,6 +408,14 @@ in
       }
     ]
     ++ map mkHostRule [
+      {
+        alert = "HostBtrfsDeviceErrors";
+        expr = "sum by (instance, job, device) (node_btrfs_device_errors_total{job=\"node-hosts\"}) > 0";
+        for = "0m";
+        severity = "critical";
+        summary = "Btrfs device errors";
+        description = "Btrfs counted errors on {{ $labels.device }}. Check `btrfs device stats`, reset the counters with `-z` after the repair";
+      }
       {
         alert = "HostCpuTooHot";
         expr = "max by (instance, job) (node_hwmon_temp_celsius{chip=~\"platform_coretemp_.*\"}) > 90";

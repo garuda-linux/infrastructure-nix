@@ -108,7 +108,9 @@ let
       upstream = "http://10.0.5.50:8081";
     };
     "ffsync.garudalinux.org" = mkProxyVhost {
-      upstream = "http://10.0.5.60:5001";
+      upstream = "http://10.0.5.20:5000";
+      # Firefox profiles still use the token path of the old Python server
+      extraLocations."/token/".proxyPass = "http://10.0.5.20:5000/";
     };
     "bin.garudalinux.org" = mkProxyVhost {
       upstream = "http://10.0.5.110";
@@ -120,6 +122,11 @@ let
     "bitwarden.garudalinux.org" = mkProxyVhost {
       upstream = "http://10.0.5.60:8081";
       serverAliases = [ "vault.garudalinux.org" ];
+      # Clients send their access token in the query string
+      extraLocations."/notifications/hub" = {
+        proxyPass = "http://10.0.5.60:8081";
+        extraConfig = "access_log off;";
+      };
     };
     "forum.garudalinux.org" = mkProxyVhost {
       upstream = "http://10.0.5.40:80";

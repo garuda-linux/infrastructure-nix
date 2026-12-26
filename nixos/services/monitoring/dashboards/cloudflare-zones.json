@@ -55,7 +55,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_requests_total{zone=~\"$zone\"}[$__rate_interval]))"
+                        "expr": "sum(sum_over_time(cloudflare_zone_requests_total{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)"
                       }
                     },
                     "refId": "A",
@@ -100,7 +100,7 @@
         "kind": "Panel",
         "spec": {
           "id": 10,
-          "title": "Threats in Range by Type / Country",
+          "title": "Threats in Range by Type",
           "description": "",
           "links": [],
           "data": {
@@ -118,28 +118,13 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "topk(10, sum by (type) (increase(cloudflare_zone_threats_type{zone=~\"$zone\"}[$__range])))"
+                        "expr": "sort_desc(topk(10, sum by (type) (sum_over_time(cloudflare_zone_threats_type{zone=~\"$zone\"}[$__range]))))",
+                        "instant": true,
+                        "range": false,
+                        "legendFormat": "{{type}}"
                       }
                     },
                     "refId": "A",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "prometheus"
-                      },
-                      "spec": {
-                        "expr": "topk(10, sum by (country) (increase(cloudflare_zone_threats_country{zone=~\"$zone\"}[$__range])))"
-                      }
-                    },
-                    "refId": "B",
                     "hidden": false
                   }
                 }
@@ -150,23 +135,47 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "barchart",
-            "version": "",
+            "group": "bargauge",
+            "version": "13.1.4",
             "spec": {
               "options": {
+                "displayMode": "basic",
                 "legend": {
-                  "displayMode": "table",
+                  "calcs": [],
+                  "displayMode": "list",
+                  "overflow": "ellipsis",
                   "placement": "bottom",
-                  "showLegend": true
+                  "showLegend": false
                 },
-                "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "none"
+                  "unit": "short",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "min": 0
                 },
                 "overrides": []
               }
@@ -196,7 +205,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "topk(15, sum by (country) (increase(cloudflare_zone_requests_country{zone=~\"$zone\"}[$__range])))",
+                        "expr": "topk(15, sum by (country) (sum_over_time(cloudflare_zone_requests_country{zone=~\"$zone\"}[$__range])))",
                         "format": "table",
                         "instant": true
                       }
@@ -215,6 +224,17 @@
                       "renameByName": {
                         "Value": "Requests",
                         "country": "Country"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
                       }
                     }
                   }
@@ -263,7 +283,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_bandwidth_total{zone=~\"$zone\"}[$__rate_interval]))"
+                        "expr": "sum(sum_over_time(cloudflare_zone_bandwidth_total{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)"
                       }
                     },
                     "refId": "A",
@@ -328,7 +348,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_requests_cached{zone=~\"$zone\"}[$__rate_interval])) / clamp_min(sum(rate(cloudflare_zone_requests_total{zone=~\"$zone\"}[$__rate_interval])), 1e-9)"
+                        "expr": "sum(sum_over_time(cloudflare_zone_requests_cached{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000) / clamp_min(sum(sum_over_time(cloudflare_zone_requests_total{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000), 1e-9)"
                       }
                     },
                     "refId": "A",
@@ -395,7 +415,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(increase(cloudflare_zone_firewall_events_count{zone=~\"$zone\",action=\"block\"}[$__range]))"
+                        "expr": "sum(sum_over_time(cloudflare_zone_firewall_events_count{zone=~\"$zone\",action=\"block\"}[$__range]))"
                       }
                     },
                     "refId": "A",
@@ -458,7 +478,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "label_replace(sum by (country) (rate(cloudflare_zone_requests_country{zone=~\"$zone\"}[$__rate_interval])), \"lookup\", \"$1\", \"country\", \"(.*)\")",
+                        "expr": "label_replace(sum by (country) (sum_over_time(cloudflare_zone_requests_country{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000), \"lookup\", \"$1\", \"country\", \"(.*)\")",
                         "format": "table",
                         "instant": true
                       }
@@ -581,7 +601,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_requests_total{zone=~\"$zone\"}[$__rate_interval]))",
+                        "expr": "sum(sum_over_time(cloudflare_zone_requests_total{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "total"
                       }
                     },
@@ -600,7 +620,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_requests_cached{zone=~\"$zone\"}[$__rate_interval]))",
+                        "expr": "sum(sum_over_time(cloudflare_zone_requests_cached{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "cached"
                       }
                     },
@@ -619,7 +639,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_requests_ssl_encrypted{zone=~\"$zone\"}[$__rate_interval]))",
+                        "expr": "sum(sum_over_time(cloudflare_zone_requests_ssl_encrypted{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "ssl"
                       }
                     },
@@ -682,7 +702,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_bandwidth_total{zone=~\"$zone\"}[$__rate_interval]))",
+                        "expr": "sum(sum_over_time(cloudflare_zone_bandwidth_total{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "total"
                       }
                     },
@@ -701,7 +721,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_bandwidth_cached{zone=~\"$zone\"}[$__rate_interval]))",
+                        "expr": "sum(sum_over_time(cloudflare_zone_bandwidth_cached{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "cached"
                       }
                     },
@@ -720,7 +740,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum(rate(cloudflare_zone_bandwidth_ssl_encrypted{zone=~\"$zone\"}[$__rate_interval]))",
+                        "expr": "sum(sum_over_time(cloudflare_zone_bandwidth_ssl_encrypted{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
                         "legendFormat": "ssl"
                       }
                     },
@@ -783,7 +803,8 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum by (status) (rate(cloudflare_zone_requests_status{zone=~\"$zone\"}[$__rate_interval]))"
+                        "expr": "sum by (status) (sum_over_time(cloudflare_zone_requests_status{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
+                        "legendFormat": "{{status}}"
                       }
                     },
                     "refId": "A",
@@ -845,7 +866,8 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "sum by (action) (rate(cloudflare_zone_firewall_events_count{zone=~\"$zone\"}[$__rate_interval]))"
+                        "expr": "sum by (action) (sum_over_time(cloudflare_zone_firewall_events_count{zone=~\"$zone\"}[$__rate_interval]) / $__rate_interval_ms * 1000)",
+                        "legendFormat": "{{action}}"
                       }
                     },
                     "refId": "A",

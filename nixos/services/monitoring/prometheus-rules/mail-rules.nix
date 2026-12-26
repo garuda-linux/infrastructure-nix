@@ -3,18 +3,6 @@
     name = "Mail";
     rules = [
       {
-        alert = "PostfixExporterDown";
-        expr = "up{job=\"app-postfix\"} == 0";
-        for = "5m";
-        labels = {
-          severity = "warning";
-        };
-        annotations = {
-          summary = "Postfix exporter down ({{ $labels.instance }})";
-          description = "Postfix prometheus exporter is down\n  Host: {{ $labels.instance }}\n  Job: {{ $labels.job }}";
-        };
-      }
-      {
         alert = "PostfixDeferredBacklog";
         expr = "postfix_showq_queue_depth{queue=\"deferred\"} > 50";
         for = "15m";
@@ -28,7 +16,7 @@
       }
       {
         alert = "PostfixQueueStuck";
-        expr = "histogram_quantile(0.9, rate(postfix_showq_message_age_seconds_bucket[15m])) > 3600";
+        expr = "histogram_quantile(0.9, postfix_showq_message_age_seconds_bucket{queue=~\"active|incoming\"}) > 3600";
         for = "15m";
         labels = {
           severity = "warning";
@@ -40,7 +28,7 @@
       }
       {
         alert = "PostfixSASLBruteForce";
-        expr = "sum(rate(postfix_smtpd_sasl_authentication_failures_total[5m])) > 0.1";
+        expr = "sum by (instance) (rate(postfix_smtpd_sasl_authentication_failures_total[5m])) > 0.1";
         for = "10m";
         labels = {
           severity = "warning";

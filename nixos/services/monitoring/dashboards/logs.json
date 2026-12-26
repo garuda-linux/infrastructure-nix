@@ -299,7 +299,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "{host=~\"$host\", service=~\"$service\"} | json | line_format \"{{.message}}\"",
+                        "expr": "{host=~\"$host\", service=~\"$service\"} | json | line_format \"{{ or .message .request }} {{ .status }}\"",
                         "queryType": "range"
                       }
                     },
@@ -365,7 +365,19 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      }
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
@@ -436,7 +448,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "topk(15, sum by (service, syslog_identifier) (rate({host=~\"$host\", service=~\"$service\"} | detected_level=~\"error|critical|fatal|warn\" !~ \"(?i)[.]sig|failed password|password check failed|authentication failure\" [$__range])))",
+                        "expr": "topk(15, sum by (service, syslog_identifier) (rate({host=~\"$host\", service=~\"$service\"} | detected_level=~\"error|critical|fatal|warn\" !~ \"(?i)[.]sig|failed password|password check failed|authentication failure\" | json container_name=\"container_name\", syslog_identifier=\"syslog_identifier\" | label_format syslog_identifier=\"{{ or .container_name .syslog_identifier }}\" [$__range])))",
                         "legendFormat": "__auto",
                         "queryType": "instant"
                       }
@@ -453,6 +465,17 @@
                   "spec": {
                     "options": {
                       "mode": "columns"
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      }
                     }
                   }
                 }

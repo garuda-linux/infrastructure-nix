@@ -5476,7 +5476,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "fly_instance_memory_swap_total{app=\"wjordan-grafana\",instance=\"789d2449\"}",
+                        "expr": "fly_instance_memory_swap_total{instance=\"$instance\"}",
                         "legendFormat": "SwapTotal - total amount of swap space available",
                         "range": true
                       }

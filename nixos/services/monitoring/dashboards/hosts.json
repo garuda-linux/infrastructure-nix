@@ -395,7 +395,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (instance) (rate(node_network_receive_bytes_total{job=~\"$group\", instance=~\"$instance\", device!~\"lo|tailscale.*|veth.*\"}[5m]))",
+                        "expr": "sum by (instance) (rate(node_network_receive_bytes_total{job=~\"$group\", instance=~\"$instance\", device=\"eth0\"}[5m]))",
                         "legendFormat": "down {{instance}}",
                         "range": true
                       }
@@ -416,7 +416,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (instance) (rate(node_network_transmit_bytes_total{job=~\"$group\", instance=~\"$instance\", device!~\"lo|tailscale.*|veth.*\"}[5m]))",
+                        "expr": "sum by (instance) (rate(node_network_transmit_bytes_total{job=~\"$group\", instance=~\"$instance\", device=\"eth0\"}[5m]))",
                         "legendFormat": "up {{instance}}",
                         "range": true
                       }
@@ -536,7 +536,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "topk(15, sum by (instance, device) (rate(node_network_receive_bytes_total{job=~\"$group\", device!~\"lo|tailscale.*|veth.*\"}[5m]) + rate(node_network_transmit_bytes_total{job=~\"$group\", device!~\"lo|tailscale.*|veth.*\"}[5m])))",
+                        "expr": "topk(15, sum by (instance, device) (rate(node_network_receive_bytes_total{job=~\"$group\", device!~\"lo|br0|tailscale.*|veth.*\"}[5m]) + rate(node_network_transmit_bytes_total{job=~\"$group\", device!~\"lo|br0|tailscale.*|veth.*\"}[5m])))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -805,7 +805,8 @@
                       "reducers": []
                     },
                     "inspect": false
-                  }
+                  },
+                  "noValue": "No failed units"
                 },
                 "overrides": []
               }
@@ -838,11 +839,33 @@
                         "editorMode": "code",
                         "expr": "max(time() - borg_last_backup_timestamp{job=~\"borgmatic.*\"}) / 3600",
                         "instant": true,
-                        "legendFormat": "{{repository}}",
+                        "legendFormat": "Oldest",
                         "range": false
                       }
                     },
                     "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "count(up{job=\"borgmatic\"}) - (count(borg_total_backups{job=\"borgmatic\"} > 0) or vector(0))",
+                        "instant": true,
+                        "legendFormat": "Hosts without backup",
+                        "range": false
+                      }
+                    },
+                    "refId": "B",
                     "hidden": false
                   }
                 }
@@ -894,7 +917,36 @@
                     ]
                   }
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Hosts without backup"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "value": 0,
+                              "color": "green"
+                            },
+                            {
+                              "value": 1,
+                              "color": "red"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -923,9 +975,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (repository) (borg_total_backups{job=~\"borgmatic.*\"})",
+                        "expr": "label_replace(sum by (instance) (borg_total_backups{job=~\"borgmatic.*\"}), \"instance\", \"aerialis\", \"instance\", \"10\\\\.0\\\\.5\\\\.1:.*\")",
                         "instant": true,
-                        "legendFormat": "{{repository}}",
+                        "legendFormat": "{{instance}}",
                         "range": false
                       }
                     },
@@ -2511,6 +2563,199 @@
             }
           }
         }
+      },
+      "panel-23": {
+        "kind": "Panel",
+        "spec": {
+          "id": 23,
+          "title": "Btrfs space not allocated",
+          "description": "Btrfs cannot create new block groups once this reaches 0.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "100 * sum by (instance) (node_btrfs_device_unused_bytes{job=~\"$group\"}) / sum by (instance) (node_btrfs_device_size_bytes{job=~\"$group\"})",
+                        "legendFormat": "{{instance}}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.4",
+            "spec": {
+              "options": {
+                "displayMode": "gradient",
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      },
+                      {
+                        "value": 5,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 15,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "min": 0,
+                  "max": 100
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-24": {
+        "kind": "Panel",
+        "spec": {
+          "id": 24,
+          "title": "Longest time since a timer ran",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sort_desc(topk(10, time() - (node_systemd_timer_last_trigger_seconds{job=~\"$group\"} > 0)))",
+                        "legendFormat": "{{instance}} {{name}}",
+                        "instant": true,
+                        "range": false
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.1.4",
+            "spec": {
+              "options": {
+                "displayMode": "gradient",
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 93600,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 691200,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "min": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -2800,6 +3045,32 @@
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-22"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 52,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-23"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 52,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-24"
               }
             }
           }
