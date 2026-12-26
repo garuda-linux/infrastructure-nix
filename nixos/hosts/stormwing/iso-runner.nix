@@ -27,12 +27,17 @@ let
         echo "Deployed all ISOs to the mirror, to push it as latest run 'deployiso -R' on the server after testing!"
         ;;
       "ci-trigger "* )
+        _NAME='^[A-Za-z0-9][A-Za-z0-9._-]*$'
+        if ! [[ $_FLAVOUR =~ $_NAME ]] || ! [[ -z $_KERNEL || $_KERNEL =~ $_NAME ]]; then
+          echo "Invalid flavour or kernel name!"
+          exit 4
+        fi
         echo "Ensuring container and garuda-tools are up-to-date.."
         docker exec buildiso pacman -Syu --noconfirm || exit 2
         echo "Building $_FLAVOUR.."
         docker exec buildiso bash -c "umask 0022; buildiso -i" || exit 2
-        [[ $_KERNEL != "" ]] && (docker exec buildiso bash -c "umask 0022; buildiso -p "$_FLAVOUR" -k "$_KERNEL"" || exit 3)
-        docker exec buildiso bash -c "umask 0022; buildiso -p "$_FLAVOUR"" || exit 3
+        [[ $_KERNEL != "" ]] && (docker exec buildiso bash -c 'umask 0022; buildiso -p "$1" -k "$2"' _ "$_FLAVOUR" "$_KERNEL" || exit 3)
+        docker exec buildiso bash -c 'umask 0022; buildiso -p "$1"' _ "$_FLAVOUR" || exit 3
         ;;
       *)
         echo "Access only allowed for building purposes!"

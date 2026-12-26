@@ -188,14 +188,16 @@ in
   # Postmaster alias
   services.postfix.postmasterAlias = "root@garudalinux.org";
 
-  services.postgresql.package = pkgs.postgresql_18;
-
   # Web UI
   services.roundcube = {
     enable = true;
     # this is the url of the vhost, not necessarily the same as the fqdn of
     # the mailserver
     hostName = "mail.garudalinux.net";
+    database = {
+      host = mon.aerialisContainers.postgres;
+      passwordFile = config.sops.templates."roundcube-pgpass".path;
+    };
     extraConfig = ''
       $config['default_host'] = "ssl://mail.garudalinux.net";
       $config['smtp_host'] = "ssl://mail.garudalinux.net";
@@ -223,6 +225,19 @@ in
       "thunderbird_labels"
       "zipdownload" # Roundcube internal plugin
     ];
+  };
+
+  sops.templates."roundcube-pgpass" = {
+    owner = config.services.nginx.user;
+    content = "${mon.aerialisContainers.postgres}:5432:roundcube:roundcube:${
+      config.sops.placeholder."mail/roundcube_db_password"
+    }";
+    restartUnits = [ "phpfpm-roundcube.service" ];
+  };
+  # The postgres container may start later than this one
+  systemd.services.roundcube-setup.serviceConfig = {
+    Restart = "on-failure";
+    RestartSec = "10s";
   };
 
   # texthash maps are read directly, no postmap run needed for the runtime-rendered file
@@ -268,6 +283,7 @@ in
     "mail/hatchaotic"
     "mail/mastodonatgl"
     "mail/noreplyatgl"
+    "mail/roundcube_db_password"
     "mail/securityatgl"
     "mail/sgsatgl"
     "mail/spam-reportsatgl"

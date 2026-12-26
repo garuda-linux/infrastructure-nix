@@ -275,11 +275,16 @@ let
       quic = true;
       useACMEHost = "backend.chaotic.cx";
     };
-    "mail.garudalinux.net" = mkProxyVhost {
-      upstream = "http://10.0.5.80:80";
-      acmeHost = "garudalinux.net";
-      realIp = false;
-    };
+    "mail.garudalinux.net" =
+      mkProxyVhost {
+        upstream = "http://10.0.5.80:80";
+        acmeHost = "garudalinux.net";
+        realIp = false;
+      }
+      // {
+        addSSL = false;
+        forceSSL = true;
+      };
     "grafana.garudalinux.net" = mkCloudflaredVhost {
       upstream = "http://10.0.5.100:3010";
       acmeHost = "garudalinux.net";
