@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-464a705e.js";
+            window.path_to_searchindex_js = "../searchindex-b7a87eec.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b88a1b18.js"></script>
@@ -232,6 +232,7 @@ in
           "/data_1/persistent/var/lib/vnstat"
           "/data_1/persistent/var/lib/tailscale"
           "/data_1/containers/web-front/acme"
+          "/data_2/containers/chaotic-v4/chaotic/gnupg"
           "/data_2/containers/chaotic-v4/syncthing"
           "/data_2/containers/gitlab-runner/gitlab-runner"
         ];
@@ -484,20 +485,7 @@ in
       depends = [ "/" ];
     };
 
-    services.openssh = {
-      ports = [ 666 ];
-      hostKeys = [
-        {
-          type = "ed25519";
-          path = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
-        }
-        {
-          type = "rsa";
-          bits = 4096;
-          path = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
-        }
-      ];
-    };
+    services.openssh.ports = [ 666 ];
 
     services.garuda-nspawn = {
       bridgeInterface = "br0";

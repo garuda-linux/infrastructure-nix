@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-464a705e.js";
+            window.path_to_searchindex_js = "../../searchindex-b7a87eec.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-b88a1b18.js"></script>
@@ -186,6 +186,7 @@
 </ul>
 <h2 id="nix-expression"><a class="header" href="#nix-expression">Nix expression</a></h2>
 <pre><code class="language-nix">{
+  config,
   garuda-lib,
   pkgs,
   sources,
@@ -201,6 +202,26 @@
 
   # Enable Docker since we use the official Docker image in /var/discourse
   virtualisation.docker.enable = true;
+
+  systemd.services.discourse-db-dump = {
+    description = "Dump the Discourse database";
+    after = [ "docker.service" ];
+    requires = [ "docker.service" ];
+    path = [
+      config.virtualisation.docker.package
+      pkgs.gzip
+    ];
+    script = ''
+      set -o pipefail
+      umask 0077
+      mkdir -p /var/discourse/backup
+      cd /var/discourse/backup
+      docker exec -u postgres app pg_dump discourse | gzip --rsyncable &gt; discourse.sql.gz.tmp
+      mv discourse.sql.gz.tmp discourse.sql.gz
+    '';
+    serviceConfig.Type = "oneshot";
+    startAt = "*-*-* 23:30:00";
+  };
 
   topology.self.services.discourse = {
     name = "Discourse";

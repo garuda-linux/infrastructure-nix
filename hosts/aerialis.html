@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-464a705e.js";
+            window.path_to_searchindex_js = "../searchindex-b7a87eec.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b88a1b18.js"></script>
@@ -234,6 +234,7 @@ in
         ];
         sourceDirectories = [
           "/data_1/containers"
+          "/data_1/persistent/etc"
           "/data_1/persistent/var/lib/nixos"
           "/data_1/persistent/var/lib/borgmatic"
           "/data_1/persistent/var/lib/vnstat"
@@ -412,11 +413,6 @@ in
               name = "rspamd";
               hostPath = "/data_1/containers/mail/rspamd";
               mountPoint = "/var/lib/redis-rspamd";
-            }
-            {
-              name = "postgresql";
-              hostPath = "/data_1/containers/mail/postgresql";
-              mountPoint = "/var/lib/postgresql";
             }
             {
               name = "vmail";
@@ -601,20 +597,7 @@ in
       depends = [ "/" ];
     };
 
-    services.openssh = {
-      ports = [ 666 ];
-      hostKeys = [
-        {
-          type = "ed25519";
-          path = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
-        }
-        {
-          type = "rsa";
-          bits = 4096;
-          path = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
-        }
-      ];
-    };
+    services.openssh.ports = [ 666 ];
 
     services.garuda-nspawn = {
       bridgeInterface = "br0";

@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-464a705e.js";
+            window.path_to_searchindex_js = "searchindex-b7a87eec.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b88a1b18.js"></script>
@@ -552,8 +552,9 @@ For reinstalling the system disk of aerialis, follow the host rebuild steps firs
 <ul>
 <li><strong>Have faith in the backups and start the restore immediately.</strong> Do not spend hours trying to rescue a broken disk or
 a half-working system. The backups are checked regularly, so restoring is the faster and safer path.</li>
-<li><strong>Only borgmatic database dumps are restorable.</strong> Databases are restored from the <code>pg_dumpall</code> dump that borgmatic
-streams into every archive.</li>
+<li><strong>Only database dumps are restorable.</strong> borgmatic streams a <code>pg_dumpall</code> dump of the postgres container into every
+archive. Discourse is dumped to a file at 23:30. The archives also contain a copy of its live data directory, do not
+restore from it.</li>
 <li><strong>Docker images and Docker state are not backed up.</strong> Images are pulled again and Docker stacks need a manual start
 after the restore.</li>
 <li><strong>The system drive has no RAID yet.</strong> A single disk failure means a full restore. Adding RAID needs a reinstall and is
@@ -570,7 +571,7 @@ Configuration: <code>garuda.backup.borgmatic</code> in <code>nixos/hosts/&lt;hos
 </thead>
 <tbody>
 <tr><td>aerialis</td><td><code>u342919-sub2</code></td><td><code>./aerialis</code> (<code>hosts/aerialis/aerialis</code>)</td><td><code>/data_1/containers</code> (without <code>postgres/data</code>), <code>/data_1/persistent</code>, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, <code>pg_dumpall</code> of the postgres container</td></tr>
-<tr><td>stormwing</td><td><code>u342919-sub1</code></td><td><code>./stormwing</code> (<code>hosts/stormwing/stormwing</code>)</td><td><code>/data_1/persistent</code>, chaotic-v4 state, web-front certificates, gitlab-runner state</td></tr>
+<tr><td>stormwing</td><td><code>u342919-sub1</code></td><td><code>./stormwing</code> (<code>hosts/stormwing/stormwing</code>)</td><td><code>/data_1/persistent</code>, Syncthing state and signing key of chaotic-v4, web-front certificates, gitlab-runner state</td></tr>
 <tr><td>hope</td><td><code>u342919-sub3</code></td><td><code>./hope</code> (<code>hosts/hope/hope</code>)</td><td><code>/data/persistent</code>, runner configs</td></tr>
 </tbody>
 </table>
@@ -638,13 +639,15 @@ has already costed us too much time once.</p>
 <p>The postgres container starts with an empty data directory, because the live data directory is not backed up.
 NixOS creates the databases and roles on start. Then load the dump:</p>
 <pre><code class="language-sh"># Stop everything that writes to the database
-systemctl stop container@docker-proxied container@docker container@mastodon container@chaotic-backend
+systemctl stop container@docker-proxied container@docker container@mastodon container@chaotic-backend container@mail
 
 # Shows progress per database with --verbosity 1
 borgmatic restore --archive latest --verbosity 1
 
-systemctl start container@docker-proxied container@docker container@mastodon container@chaotic-backend
+systemctl start container@docker-proxied container@docker container@mastodon container@chaotic-backend container@mail
 </code></pre>
+<p>The dump of Discourse is <code>/var/discourse/backup/discourse.sql.gz</code> in the <code>forum</code> container. Load it with <code>psql</code> in the
+<code>app</code> container after step 6. This restore has not been rehearsed.</p>
 <h3 id="6-start-docker-stacks-manually"><a class="header" href="#6-start-docker-stacks-manually">6. Start Docker stacks manually</a></h3>
 <p>Docker images and volumes are not part of the backup. On the first start, every compose stack pulls its images, which
 can hit the start limit of <code>compose-runner-&lt;name&gt;.service</code>. Start each stack manually and watch the pull:</p>
@@ -837,6 +840,7 @@ in
         ];
         sourceDirectories = [
           "/data_1/containers"
+          "/data_1/persistent/etc"
           "/data_1/persistent/var/lib/nixos"
           "/data_1/persistent/var/lib/borgmatic"
           "/data_1/persistent/var/lib/vnstat"
@@ -1015,11 +1019,6 @@ in
               name = "rspamd";
               hostPath = "/data_1/containers/mail/rspamd";
               mountPoint = "/var/lib/redis-rspamd";
-            }
-            {
-              name = "postgresql";
-              hostPath = "/data_1/containers/mail/postgresql";
-              mountPoint = "/var/lib/postgresql";
             }
             {
               name = "vmail";
@@ -1204,20 +1203,7 @@ in
       depends = [ "/" ];
     };
 
-    services.openssh = {
-      ports = [ 666 ];
-      hostKeys = [
-        {
-          type = "ed25519";
-          path = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
-        }
-        {
-          type = "rsa";
-          bits = 4096;
-          path = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
-        }
-      ];
-    };
+    services.openssh.ports = [ 666 ];
 
     services.garuda-nspawn = {
       bridgeInterface = "br0";
@@ -1368,17 +1354,17 @@ in
 <h3 id="docker-containers"><a class="header" href="#docker-containers">Docker containers</a></h3>
 <pre><code class="language-yaml">services:
   chaotic-backend:
-    image: ghcr.io/chaotic-cx/chaotic-next:2.11.1
+    image: ghcr.io/chaotic-cx/chaotic-next:2.11.3
     container_name: chaotic-backend
     deploy:
       restart_policy:
         condition: always
         delay: 30s
     environment:
-      AUR_USERNAME: ${AUR_USERNAME:-?err}
-      AUR_PASSWORD: ${AUR_PASSWORD:-?err}
+      AUR_USERNAME: ${AUR_USERNAME:?err}
+      AUR_PASSWORD: ${AUR_PASSWORD:?err}
       AUTH_COOKIE_DOMAIN: .chaotic.cx
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-?err}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?err}
       BETTER_AUTH_TRUSTED_ORIGINS: https://aur.chaotic.cx
       BETTER_AUTH_URL: https://backend.chaotic.cx
       CAUR_BUILDER_CLAMAV_IMAGE: 'clamav/clamav:latest'
@@ -1396,39 +1382,39 @@ in
       CAUR_BUILDER_RAM_LIMIT: 8192
       CAUR_BUILDER_TIMEOUT: 3600
       CAUR_BUILDER_WORKDIR: /var/garuda/compose-runner/chaotic-backend/portable-builder
-      CAUR_DB_KEY: ${CAUR_DB_KEY:-?err}
-      CAUR_GITLAB_TOKEN: ${TEMERAIRE_BOT_TOKEN:-?err}
-      CAUR_GITLAB_WEBHOOK_TOKEN: ${CAUR_GITLAB_WEBHOOK_TOKEN:-?err}
-      CAUR_MANAGER_API_TOKEN: ${CAUR_MANAGER_API_TOKEN:-?err}
+      CAUR_DB_KEY: ${CAUR_DB_KEY:?err}
+      CAUR_GITLAB_TOKEN: ${TEMERAIRE_BOT_TOKEN:?err}
+      CAUR_GITLAB_WEBHOOK_TOKEN: ${CAUR_GITLAB_WEBHOOK_TOKEN:?err}
+      CAUR_MANAGER_API_TOKEN: ${CAUR_MANAGER_API_TOKEN:?err}
       CAUR_TRUST_PROXY: true
-      CAUR_VAPID_PRIVATE: ${CAUR_VAPID_PRIVATE:-?err}
+      CAUR_VAPID_PRIVATE: ${CAUR_VAPID_PRIVATE:?err}
       CAUR_VAPID_PUBLIC: BFMijCyTcLZu3HRJyMfoB4vtnDcgl7E2SVZgd4uWB3XjO2VvRh_LjYHcY_oJLvMIhdp5Yvuz0gudRpY-PFI9iWA
       GITHUB_ISSUES_REPO_NAME: packages
       GITHUB_ISSUES_REPO_OWNER: chaotic-aur
-      GITHUB_TOKEN: ${GITHUB_TOKEN:-?err}
-      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-?err}
-      GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-?err}
-      GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-?err}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:?err}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:?err}
+      GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:?err}
+      GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:?err}
       GITLAB_REDIRECT_URI: https://backend.chaotic.cx/api/auth/callback/gitlab
       LOG_LEVEL: debug
       NODE_ENV: production
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-?err}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?err}
       PG_DATABASE: chaotic-aur
       PG_HOST: 10.0.5.20
-      PG_PASSWORD: ${PG_PASSWORD:-?err}
+      PG_PASSWORD: ${PG_PASSWORD:?err}
       PG_PORT: 5432
       PG_USER: chaotic-aur
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
       REDIS_SSH_HOST: host.docker.internal
       REDIS_SSH_USER: package-deployer
       REPOMANAGER_ABI_DRY_RUN: false
       REPOMANAGER_MIRROR_URL: https://builds.garudalinux.org/arch-mirror
       REPOMANAGER_SIGNAL_SCAN_ENABLED: true
       REPOMANAGER_STRICT_PLUGIN_OWNERS: kwin
-      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-?err}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:?err}
     ports: ["3000:3000"]
     volumes:
-      - "${SSH_KEY:-?err}:/app/sshkey"
+      - "${SSH_KEY:?err}:/app/sshkey"
       - "./backend-config:/app/config"
       - "/var/garuda/compose-runner/chaotic-backend/portable-builder:/var/garuda/compose-runner/chaotic-backend/portable-builder"
       - "/var/run/docker.sock:/var/run/docker.sock"
@@ -1516,44 +1502,31 @@ See <a href="#disaster-recovery">Disaster recovery</a> for restoring.</p>
       APACHE_PORT: 11000
       APACHE_IP_BINDING: 10.0.5.60
       NEXTCLOUD_DATADIR: /var/garuda/compose-runner/docker/nextcloud-aio/nextcloud_data
-  syncserver:
-    container_name: syncserver
-    image: crazymax/firefox-syncserver:edge # newest, versioned one 3 years old
-    volumes: ["./syncserver:/data"]
-    ports: ["5001:5000"]
-    environment:
-      FF_SYNCSERVER_ACCESSLOG: true
-      FF_SYNCSERVER_FORCE_WSGI_ENVIRON: true
-      FF_SYNCSERVER_FORWARDED_ALLOW_IPS: "*"
-      FF_SYNCSERVER_PUBLIC_URL: https://ffsync.garudalinux.org
-      FF_SYNCSERVER_SECRET: ${FF_SYNCSERVER_SECRET:-?err}
-      FF_SYNCSERVER_SQLURI: sqlite:////data/syncserver.db
-      TZ: Europe/Berlin
-    restart: always
   vaultwarden:
     image: vaultwarden/server:1.37.5-alpine
     container_name: vaultwarden
     volumes: ["./bitwarden:/data"]
     ports: ["8081:80"]
     environment:
-      ADMIN_TOKEN: ${BW_ADMIN_TOKEN:-?err}
+      ADMIN_TOKEN: ${BW_ADMIN_TOKEN:?err}
       DOMAIN: https://bitwarden.garudalinux.org
+      LOG_LEVEL: info,request=off
       SIGNUPS_ALLOWED: true
       SMTP_FROM: noreply@garudalinux.org
-      SMTP_HOST: mail.garudalinux.org
-      SMTP_PASSWORD: ${BW_SMTP_PASSWORD:-?err}
+      SMTP_HOST: mail.garudalinux.net
+      SMTP_PASSWORD: ${BW_SMTP_PASSWORD:?err}
       SMTP_PORT: 465
-      SMTP_SSL: true
+      SMTP_SECURITY: force_tls
       SMTP_USERNAME: noreply@garudalinux.org
       WEBSOCKET_ENABLED: true
-      YUBICO_CLIENT_ID: ${BW_YUBICO_CLIENT_ID:-?err}
-      YUBICO_SECRET_KEY: ${BW_YUBICO_ADMIN_SECRET:-?err}
+      YUBICO_CLIENT_ID: ${BW_YUBICO_CLIENT_ID:?err}
+      YUBICO_SECRET_KEY: ${BW_YUBICO_ADMIN_SECRET:?err}
     restart: always
   matterbridge:
     image: registry.gitlab.com/garuda-linux/tools/matterbridge:latest
     container_name: matterbridge
     volumes:
-      - ${MATTERBRIDGE_CONFIG:-?err}:/etc/matterbridge/matterbridge.toml:ro
+      - ${MATTERBRIDGE_CONFIG:?err}:/etc/matterbridge/matterbridge.toml:ro
     deploy:
       restart_policy:
         condition: always
@@ -1561,7 +1534,7 @@ See <a href="#disaster-recovery">Disaster recovery</a> for restoring.</p>
   watchtower:
     image: nickfedor/watchtower:1.25.0
     container_name: watchtower
-    command: --cleanup matterbridge vaultwarden thelounge syncserver
+    command: --cleanup matterbridge vaultwarden thelounge
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
     restart: always
 volumes:
@@ -1745,6 +1718,7 @@ volumes:
 </ul>
 <h2 id="nix-expression-3"><a class="header" href="#nix-expression-3">Nix expression</a></h2>
 <pre><code class="language-nix">{
+  config,
   garuda-lib,
   pkgs,
   sources,
@@ -1760,6 +1734,26 @@ volumes:
 
   # Enable Docker since we use the official Docker image in /var/discourse
   virtualisation.docker.enable = true;
+
+  systemd.services.discourse-db-dump = {
+    description = "Dump the Discourse database";
+    after = [ "docker.service" ];
+    requires = [ "docker.service" ];
+    path = [
+      config.virtualisation.docker.package
+      pkgs.gzip
+    ];
+    script = ''
+      set -o pipefail
+      umask 0077
+      mkdir -p /var/discourse/backup
+      cd /var/discourse/backup
+      docker exec -u postgres app pg_dump discourse | gzip --rsyncable &gt; discourse.sql.gz.tmp
+      mv discourse.sql.gz.tmp discourse.sql.gz
+    '';
+    serviceConfig.Type = "oneshot";
+    startAt = "*-*-* 23:30:00";
+  };
 
   topology.self.services.discourse = {
     name = "Discourse";
@@ -1804,7 +1798,7 @@ in
   garuda = lib.recursiveUpdate (garuda-lib.mkMonitoring {
     host = "aerialis";
     units = [
-      "dovecot2.service"
+      "dovecot.service"
       "nginx.service"
       "postfix.service"
       "rspamd.service"
@@ -1968,14 +1962,16 @@ in
   # Postmaster alias
   services.postfix.postmasterAlias = "root@garudalinux.org";
 
-  services.postgresql.package = pkgs.postgresql_18;
-
   # Web UI
   services.roundcube = {
     enable = true;
     # this is the url of the vhost, not necessarily the same as the fqdn of
     # the mailserver
     hostName = "mail.garudalinux.net";
+    database = {
+      host = mon.aerialisContainers.postgres;
+      passwordFile = config.sops.templates."roundcube-pgpass".path;
+    };
     extraConfig = ''
       $config['default_host'] = "ssl://mail.garudalinux.net";
       $config['smtp_host'] = "ssl://mail.garudalinux.net";
@@ -2003,6 +1999,19 @@ in
       "thunderbird_labels"
       "zipdownload" # Roundcube internal plugin
     ];
+  };
+
+  sops.templates."roundcube-pgpass" = {
+    owner = config.services.nginx.user;
+    content = "${mon.aerialisContainers.postgres}:5432:roundcube:roundcube:${
+      config.sops.placeholder."mail/roundcube_db_password"
+    }";
+    restartUnits = [ "phpfpm-roundcube.service" ];
+  };
+  # The postgres container may start later than this one
+  systemd.services.roundcube-setup.serviceConfig = {
+    Restart = "on-failure";
+    RestartSec = "10s";
   };
 
   # texthash maps are read directly, no postmap run needed for the runtime-rendered file
@@ -2048,6 +2057,7 @@ in
     "mail/hatchaotic"
     "mail/mastodonatgl"
     "mail/noreplyatgl"
+    "mail/roundcube_db_password"
     "mail/securityatgl"
     "mail/sgsatgl"
     "mail/spam-reportsatgl"
@@ -2087,11 +2097,13 @@ in
       host = "aerialis";
       units = [
         "compose-runner-mastodon.service"
-        "mastodon-sidekiq.service"
-        "mastodon-streaming.service"
+        "mastodon-sidekiq-all.service"
         "mastodon-web.service"
         "nginx.service"
-      ];
+      ]
+      ++ map (i: "mastodon-streaming-${toString i}.service") (
+        lib.range 1 config.services.mastodon.streamingProcesses
+      );
     }
     // {
       services.compose-runner.mastodon = {
@@ -2241,6 +2253,18 @@ let
     "prometheus-tailscale-exporter.service"
     "loki.service"
   ];
+
+  # Only the failed and activating states are used, the others are 60% of the unit series
+  metric_relabel_configs = [
+    {
+      source_labels = [
+        "__name__"
+        "state"
+      ];
+      regex = "node_systemd_unit_state;(active|inactive|deactivating)";
+      action = "drop";
+    }
+  ];
 in
 {
   imports = sources.defaultModules ++ [
@@ -2329,6 +2353,7 @@ in
       scrapeConfigs = [
         {
           job_name = "node-hosts";
+          inherit metric_relabel_configs;
           static_configs = map (t: {
             targets = [ t.target ];
             labels = {
@@ -2338,6 +2363,7 @@ in
         }
         {
           job_name = "node-aerialis-containers";
+          inherit metric_relabel_configs;
           static_configs = map (t: {
             targets = [ t.target ];
             labels = {
@@ -2348,6 +2374,7 @@ in
       ]
       ++ lib.mapAttrsToList (host: targets: {
         job_name = "node-${host}-containers";
+        inherit metric_relabel_configs;
         static_configs = map (t: {
           targets = [ t.target ];
           labels = {
@@ -2383,6 +2410,7 @@ in
         }
         {
           job_name = "node-chaotic-mirrors";
+          inherit metric_relabel_configs;
           static_configs = map (m: {
             targets = [ m.target ];
             labels = {
@@ -2709,7 +2737,7 @@ let
           "Port": 5432,
           "SSLMode": "prefer",
           "MaintenanceDB": "postgres",
-          "PassFile": "/dev/null",
+          "PasswordExecCommand": "none",
           "Shared": true,
           "SharedUsername": "pgadmin"
         }
@@ -2722,7 +2750,10 @@ in
 
   garuda = garuda-lib.mkMonitoring {
     host = "aerialis";
-    units = [ "postgresql.service" ];
+    units = [
+      "firefox-syncserver.service"
+      "postgresql.service"
+    ];
   };
 
   services.postgresql = {
@@ -2732,6 +2763,7 @@ in
       "chaotic-nyx"
       "mastodon"
       "openqa"
+      "roundcube"
     ];
     ensureUsers = [
       {
@@ -2759,6 +2791,10 @@ in
       }
       {
         name = "openqa";
+        ensureDBOwnership = true;
+      }
+      {
+        name = "roundcube";
         ensureDBOwnership = true;
       }
     ];
@@ -2795,6 +2831,20 @@ in
     };
   };
 
+  # Lives here to reach the database over the local socket with peer authentication
+  services.firefox-syncserver = {
+    enable = true;
+    database.type = "postgresql";
+    secrets = config.sops.templates."syncserver.env".path;
+    settings.host = "0.0.0.0";
+    singleNode = {
+      enable = true;
+      hostname = "ffsync.garudalinux.org";
+      url = "https://ffsync.garudalinux.org";
+      capacity = 100000;
+    };
+  };
+
   # Backups: borgmatic on the host dumps all databases with pg_dumpall (nixos/services/backup.nix)
 
   services.pgadmin = {
@@ -2810,7 +2860,10 @@ in
       SUPPORT_SSH_TUNNEL = false;
       AUTHENTICATION_SOURCES = [ "webserver" ];
       WEBSERVER_REMOTE_USER = "X-Forwarded-User";
+      WEBSERVER_REMOTE_USER_FROM_HEADER = true;
+      WEBSERVER_TRUSTED_PROXIES = [ garuda-lib.monitoring.aerialisContainers.web-front ];
       MASTER_PASSWORD_REQUIRED = false;
+      SERVER_PASSEXEC_COMMANDS.none = [ "${pkgs.coreutils}/bin/true" ];
     };
   };
 
@@ -2818,7 +2871,7 @@ in
     preStart = lib.mkAfter ''
       EMAIL=${lib.escapeShellArg config.services.pgadmin.initialEmail}
       FILE=${lib.escapeShellArg server_config}
-      ${config.services.pgadmin.package}/bin/pgadmin4-cli load-servers "$FILE" --user "$EMAIL"
+      ${config.services.pgadmin.package}/bin/pgadmin4-cli load-servers "$FILE" --user "$EMAIL" --replace
     '';
   };
 
@@ -2832,8 +2885,11 @@ in
       ${config.services.postgresql.dataDir}/server.crt
   '';
 
-  # Open up ports for Postgres
-  networking.firewall.allowedTCPPorts = [ 5432 ];
+  # Open up ports for Postgres and the Firefox syncserver
+  networking.firewall.allowedTCPPorts = [
+    5432
+    config.services.firefox-syncserver.settings.port
+  ];
 
   sops.secrets."postgres/pg_admin" = { };
   sops.secrets."postgres/netdata" = {
@@ -2848,6 +2904,22 @@ in
     mode = "0400";
   };
 
+  # Shared with the mail container
+  sops.secrets."mail/roundcube_db_password" = {
+    owner = "postgres";
+    group = "postgres";
+    mode = "0400";
+  };
+
+  sops.secrets."syncserver/master_secret" = { };
+  sops.templates."syncserver.env" = {
+    content = ''
+      SYNC_MASTER_SECRET=${config.sops.placeholder."syncserver/master_secret"}
+      SYNC_TOKENSERVER__FXA_METRICS_HASH_SECRET=${config.sops.placeholder."syncserver/master_secret"}
+    '';
+    restartUnits = [ "firefox-syncserver.service" ];
+  };
+
   systemd.services.postgresql.postStart = lib.mkAfter ''
     PASS=$(cat ${config.sops.secrets."postgres/netdata".path})
     ${config.services.postgresql.package}/bin/psql -U postgres -c "ALTER USER netdata WITH LOGIN PASSWORD '$PASS'"
@@ -2858,6 +2930,8 @@ in
   systemd.services.postgresql-setup.script = lib.mkAfter ''
     PASS=$(cat ${config.sops.secrets."openqa/db_password".path})
     psql -d postgres -v ON_ERROR_STOP=1 -c "ALTER USER openqa WITH LOGIN PASSWORD '$PASS'"
+    PASS=$(cat ${config.sops.secrets."mail/roundcube_db_password".path})
+    psql -d postgres -v ON_ERROR_STOP=1 -c "ALTER USER roundcube WITH LOGIN PASSWORD '$PASS'"
   '';
 
   system.stateVersion = "23.05";
@@ -3040,7 +3114,9 @@ let
       upstream = "http://10.0.5.50:8081";
     };
     "ffsync.garudalinux.org" = mkProxyVhost {
-      upstream = "http://10.0.5.60:5001";
+      upstream = "http://10.0.5.20:5000";
+      # Firefox profiles still use the token path of the old Python server
+      extraLocations."/token/".proxyPass = "http://10.0.5.20:5000/";
     };
     "bin.garudalinux.org" = mkProxyVhost {
       upstream = "http://10.0.5.110";
@@ -3052,6 +3128,11 @@ let
     "bitwarden.garudalinux.org" = mkProxyVhost {
       upstream = "http://10.0.5.60:8081";
       serverAliases = [ "vault.garudalinux.org" ];
+      # Clients send their access token in the query string
+      extraLocations."/notifications/hub" = {
+        proxyPass = "http://10.0.5.60:8081";
+        extraConfig = "access_log off;";
+      };
     };
     "forum.garudalinux.org" = mkProxyVhost {
       upstream = "http://10.0.5.40:80";
@@ -3200,11 +3281,16 @@ let
       quic = true;
       useACMEHost = "backend.chaotic.cx";
     };
-    "mail.garudalinux.net" = mkProxyVhost {
-      upstream = "http://10.0.5.80:80";
-      acmeHost = "garudalinux.net";
-      realIp = false;
-    };
+    "mail.garudalinux.net" =
+      mkProxyVhost {
+        upstream = "http://10.0.5.80:80";
+        acmeHost = "garudalinux.net";
+        realIp = false;
+      }
+      // {
+        addSSL = false;
+        forceSSL = true;
+      };
     "grafana.garudalinux.net" = mkCloudflaredVhost {
       upstream = "http://10.0.5.100:3010";
       acmeHost = "garudalinux.net";
@@ -3337,6 +3423,7 @@ in
           "/data_1/persistent/var/lib/vnstat"
           "/data_1/persistent/var/lib/tailscale"
           "/data_1/containers/web-front/acme"
+          "/data_2/containers/chaotic-v4/chaotic/gnupg"
           "/data_2/containers/chaotic-v4/syncthing"
           "/data_2/containers/gitlab-runner/gitlab-runner"
         ];
@@ -3589,20 +3676,7 @@ in
       depends = [ "/" ];
     };
 
-    services.openssh = {
-      ports = [ 666 ];
-      hostKeys = [
-        {
-          type = "ed25519";
-          path = "${persistentDir}/etc/ssh/ssh_host_ed25519_key";
-        }
-        {
-          type = "rsa";
-          bits = 4096;
-          path = "${persistentDir}/etc/ssh/ssh_host_rsa_key";
-        }
-      ];
-    };
+    services.openssh.ports = [ 666 ];
 
     services.garuda-nspawn = {
       bridgeInterface = "br0";
@@ -3751,7 +3825,7 @@ in
       units = [
         "compose-runner-chaotic-v4.service"
         "nginx.service"
-        "rsyncd.service"
+        "rsync.service"
         "syncthing.service"
       ];
     }
@@ -3870,6 +3944,10 @@ in
           add_header Permissions-Policy        "interest-cohort=()" always;
 
           # Locations
+          # pacman asks for database signatures, which do not exist
+          location ~ \.sig$ {
+              log_not_found off;
+          }
           location ~* ^.+\.log {
               default_type text/plain;
           }
@@ -4090,8 +4168,8 @@ in
       BUILDER_CLASS: 9
       BUILDER_HOSTNAME: stormwing-1
       BUILDER_TIMEOUT: 7200
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
-      REDIS_SSH_HOST: ${REDIS_SSH_HOST:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
+      REDIS_SSH_HOST: ${REDIS_SSH_HOST:?err}
       REDIS_SSH_PORT: ${REDIS_SSH_PORT:-270}
       REDIS_SSH_USER: package-deployer
       SHARED_PATH: /var/garuda/compose-runner/chaotic-v4/shared
@@ -4116,8 +4194,8 @@ in
       BUILDER_CLASS: 6
       BUILDER_HOSTNAME: stormwing-2
       BUILDER_TIMEOUT: 7200
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
-      REDIS_SSH_HOST: ${REDIS_SSH_HOST:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
+      REDIS_SSH_HOST: ${REDIS_SSH_HOST:?err}
       REDIS_SSH_PORT: ${REDIS_SSH_PORT:-270}
       REDIS_SSH_USER: package-deployer
       SHARED_PATH: /var/garuda/compose-runner/chaotic-v4/shared-2
@@ -4143,8 +4221,8 @@ in
     environment:
       BUILDER_CLASS: 2
       BUILDER_HOSTNAME: stormwing-3
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
-      REDIS_SSH_HOST: ${REDIS_SSH_HOST:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
+      REDIS_SSH_HOST: ${REDIS_SSH_HOST:?err}
       REDIS_SSH_PORT: ${REDIS_SSH_PORT:-270}
       REDIS_SSH_USER: package-deployer
       SHARED_PATH: /var/garuda/compose-runner/chaotic-v4/shared-3
@@ -4175,7 +4253,7 @@ in
         delay: 60s
     tty: true
     environment:
-      API_TOKEN: ${API_TOKEN:-?err}
+      API_TOKEN: ${API_TOKEN:?err}
       # Address published to outside world
       DATABASE_HOST: builds.garudalinux.org
       DATABASE_PORT: 210
@@ -4184,13 +4262,13 @@ in
       GPG_PATH: /var/garuda/compose-runner/chaotic-v4/gnupg
       LANDING_ZONE_PATH: /var/garuda/compose-runner/chaotic-v4/landing-zone
       LOGS_URL: https://builds.garudalinux.org/logs/logs.html
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-?err}
-      REDIS_SSH_HOST: ${REDIS_SSH_HOST:-?err}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?err}
+      REDIS_SSH_HOST: ${REDIS_SSH_HOST:?err}
       REDIS_SSH_PORT: ${REDIS_SSH_PORT:-270}
       REDIS_SSH_USER: package-deployer
       REPO_PATH: /srv/http/repos
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-?err}
-      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-?err}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?err}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?err}
       PACKAGE_REPOS: &gt;-
         {
             "chaotic-aur": {
@@ -4239,12 +4317,12 @@ in
         {
             "chaotic-aur": {
                 "id": "54867625",
-                "token": "${GITLAB_TOKEN_CX:-?err}",
+                "token": "${GITLAB_TOKEN_CX:?err}",
                 "check_name": "chaotic-aur: %pkgbase%"
             },
             "garuda": {
                 "id": "48461689",
-                "token": "${GITLAB_TOKEN:-?err}",
+                "token": "${GITLAB_TOKEN:?err}",
                 "check_name": "garuda: %pkgbase%"
             }
         }
@@ -4357,12 +4435,17 @@ let
         echo "Deployed all ISOs to the mirror, to push it as latest run 'deployiso -R' on the server after testing!"
         ;;
       "ci-trigger "* )
+        _NAME='^[A-Za-z0-9][A-Za-z0-9._-]*$'
+        if ! [[ $_FLAVOUR =~ $_NAME ]] || ! [[ -z $_KERNEL || $_KERNEL =~ $_NAME ]]; then
+          echo "Invalid flavour or kernel name!"
+          exit 4
+        fi
         echo "Ensuring container and garuda-tools are up-to-date.."
         docker exec buildiso pacman -Syu --noconfirm || exit 2
         echo "Building $_FLAVOUR.."
         docker exec buildiso bash -c "umask 0022; buildiso -i" || exit 2
-        [[ $_KERNEL != "" ]] &amp;&amp; (docker exec buildiso bash -c "umask 0022; buildiso -p "$_FLAVOUR" -k "$_KERNEL"" || exit 3)
-        docker exec buildiso bash -c "umask 0022; buildiso -p "$_FLAVOUR"" || exit 3
+        [[ $_KERNEL != "" ]] &amp;&amp; (docker exec buildiso bash -c 'umask 0022; buildiso -p "$1" -k "$2"' _ "$_FLAVOUR" "$_KERNEL" || exit 3)
+        docker exec buildiso bash -c 'umask 0022; buildiso -p "$1"' _ "$_FLAVOUR" || exit 3
         ;;
       *)
         echo "Access only allowed for building purposes!"
@@ -4811,7 +4894,7 @@ gets a fresh runner (<code>EPHEMERAL: true</code>).</p>
     container_name: github-runner
     privileged: true
     environment:
-      ACCESS_TOKEN: ${ACCESS_TOKEN:-?err}
+      ACCESS_TOKEN: ${ACCESS_TOKEN:?err}
       EPHEMERAL: true
       LABELS: nyxbuilder
       ORG_NAME: chaotic-cx

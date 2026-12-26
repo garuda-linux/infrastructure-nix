@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-464a705e.js";
+            window.path_to_searchindex_js = "../searchindex-b7a87eec.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b88a1b18.js"></script>
@@ -185,8 +185,9 @@ For reinstalling the system disk of aerialis, follow the host rebuild steps firs
 <ul>
 <li><strong>Have faith in the backups and start the restore immediately.</strong> Do not spend hours trying to rescue a broken disk or
 a half-working system. The backups are checked regularly, so restoring is the faster and safer path.</li>
-<li><strong>Only borgmatic database dumps are restorable.</strong> Databases are restored from the <code>pg_dumpall</code> dump that borgmatic
-streams into every archive.</li>
+<li><strong>Only database dumps are restorable.</strong> borgmatic streams a <code>pg_dumpall</code> dump of the postgres container into every
+archive. Discourse is dumped to a file at 23:30. The archives also contain a copy of its live data directory, do not
+restore from it.</li>
 <li><strong>Docker images and Docker state are not backed up.</strong> Images are pulled again and Docker stacks need a manual start
 after the restore.</li>
 <li><strong>The system drive has no RAID yet.</strong> A single disk failure means a full restore. Adding RAID needs a reinstall and is
@@ -203,7 +204,7 @@ Configuration: <code>garuda.backup.borgmatic</code> in <code>nixos/hosts/&lt;hos
 </thead>
 <tbody>
 <tr><td>aerialis</td><td><code>u342919-sub2</code></td><td><code>./aerialis</code> (<code>hosts/aerialis/aerialis</code>)</td><td><code>/data_1/containers</code> (without <code>postgres/data</code>), <code>/data_1/persistent</code>, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, <code>pg_dumpall</code> of the postgres container</td></tr>
-<tr><td>stormwing</td><td><code>u342919-sub1</code></td><td><code>./stormwing</code> (<code>hosts/stormwing/stormwing</code>)</td><td><code>/data_1/persistent</code>, chaotic-v4 state, web-front certificates, gitlab-runner state</td></tr>
+<tr><td>stormwing</td><td><code>u342919-sub1</code></td><td><code>./stormwing</code> (<code>hosts/stormwing/stormwing</code>)</td><td><code>/data_1/persistent</code>, Syncthing state and signing key of chaotic-v4, web-front certificates, gitlab-runner state</td></tr>
 <tr><td>hope</td><td><code>u342919-sub3</code></td><td><code>./hope</code> (<code>hosts/hope/hope</code>)</td><td><code>/data/persistent</code>, runner configs</td></tr>
 </tbody>
 </table>
@@ -271,13 +272,15 @@ has already costed us too much time once.</p>
 <p>The postgres container starts with an empty data directory, because the live data directory is not backed up.
 NixOS creates the databases and roles on start. Then load the dump:</p>
 <pre><code class="language-sh"># Stop everything that writes to the database
-systemctl stop container@docker-proxied container@docker container@mastodon container@chaotic-backend
+systemctl stop container@docker-proxied container@docker container@mastodon container@chaotic-backend container@mail
 
 # Shows progress per database with --verbosity 1
 borgmatic restore --archive latest --verbosity 1
 
-systemctl start container@docker-proxied container@docker container@mastodon container@chaotic-backend
+systemctl start container@docker-proxied container@docker container@mastodon container@chaotic-backend container@mail
 </code></pre>
+<p>The dump of Discourse is <code>/var/discourse/backup/discourse.sql.gz</code> in the <code>forum</code> container. Load it with <code>psql</code> in the
+<code>app</code> container after step 6. This restore has not been rehearsed.</p>
 <h3 id="6-start-docker-stacks-manually"><a class="header" href="#6-start-docker-stacks-manually">6. Start Docker stacks manually</a></h3>
 <p>Docker images and volumes are not part of the backup. On the first start, every compose stack pulls its images, which
 can hit the start limit of <code>compose-runner-&lt;name&gt;.service</code>. Start each stack manually and watch the pull:</p>
