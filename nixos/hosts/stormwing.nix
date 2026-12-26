@@ -49,6 +49,7 @@ in
           "/data_1/persistent/var/lib/vnstat"
           "/data_1/persistent/var/lib/tailscale"
           "/data_1/containers/web-front/acme"
+          "/data_2/containers/chaotic-v4/chaotic/gnupg"
           "/data_2/containers/chaotic-v4/syncthing"
           "/data_2/containers/gitlab-runner/gitlab-runner"
         ];

@@ -51,6 +51,7 @@ in
         ];
         sourceDirectories = [
           "/data_1/containers"
+          "/data_1/persistent/etc"
           "/data_1/persistent/var/lib/nixos"
           "/data_1/persistent/var/lib/borgmatic"
           "/data_1/persistent/var/lib/vnstat"
@@ -229,11 +230,6 @@ in
               name = "rspamd";
               hostPath = "/data_1/containers/mail/rspamd";
               mountPoint = "/var/lib/redis-rspamd";
-            }
-            {
-              name = "postgresql";
-              hostPath = "/data_1/containers/mail/postgresql";
-              mountPoint = "/var/lib/postgresql";
             }
             {
               name = "vmail";

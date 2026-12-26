@@ -7,8 +7,9 @@ For reinstalling the system disk of aerialis, follow the host rebuild steps firs
 
 - **Have faith in the backups and start the restore immediately.** Do not spend hours trying to rescue a broken disk or
   a half-working system. The backups are checked regularly, so restoring is the faster and safer path.
-- **Only borgmatic database dumps are restorable.** Databases are restored from the `pg_dumpall` dump that borgmatic
-  streams into every archive.
+- **Only database dumps are restorable.** borgmatic streams a `pg_dumpall` dump of the postgres container into every
+  archive. Discourse is dumped to a file at 23:30. The archives also contain a copy of its live data directory, do not
+  restore from it.
 - **Docker images and Docker state are not backed up.** Images are pulled again and Docker stacks need a manual start
   after the restore.
 - **The system drive has no RAID yet.** A single disk failure means a full restore. Adding RAID needs a reinstall and is
@@ -23,7 +24,7 @@ Configuration: `garuda.backup.borgmatic` in `nixos/hosts/<host>.nix`, module `ni
 | Host      | Subaccount     | Repository                         | Contents                                                                                                                                                                                                   |
 | --------- | -------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | aerialis  | `u342919-sub2` | `./aerialis` (`hosts/aerialis/aerialis`)   | `/data_1/containers` (without `postgres/data`), `/data_1/persistent`, Nextcloud AIO master volume, Nextcloud AIO backups, chaotic-backend database, Mastodon media, `pg_dumpall` of the postgres container |
-| stormwing | `u342919-sub1` | `./stormwing` (`hosts/stormwing/stormwing`) | `/data_1/persistent`, chaotic-v4 state, web-front certificates, gitlab-runner state                                                                                                                        |
+| stormwing | `u342919-sub1` | `./stormwing` (`hosts/stormwing/stormwing`) | `/data_1/persistent`, Syncthing state and signing key of chaotic-v4, web-front certificates, gitlab-runner state                                                                                                                        |
 | hope      | `u342919-sub3` | `./hope` (`hosts/hope/hope`)           | `/data/persistent`, runner configs                                                                                                                                                                         |
 
 `/data_1/persistent` holds the SSH host keys (sops-nix decrypts with them), the Tailscale node state, `machine-id`,
@@ -111,13 +112,16 @@ NixOS creates the databases and roles on start. Then load the dump:
 
 ```sh
 # Stop everything that writes to the database
-systemctl stop container@docker-proxied container@docker container@mastodon container@chaotic-backend
+systemctl stop container@docker-proxied container@docker container@mastodon container@chaotic-backend container@mail
 
 # Shows progress per database with --verbosity 1
 borgmatic restore --archive latest --verbosity 1
 
-systemctl start container@docker-proxied container@docker container@mastodon container@chaotic-backend
+systemctl start container@docker-proxied container@docker container@mastodon container@chaotic-backend container@mail
 ```
+
+The dump of Discourse is `/var/discourse/backup/discourse.sql.gz` in the `forum` container. Load it with `psql` in the
+`app` container after step 6. This restore has not been rehearsed.
 
 ### 6. Start Docker stacks manually
 
