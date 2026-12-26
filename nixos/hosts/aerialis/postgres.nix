@@ -31,7 +31,10 @@ in
 
   garuda = garuda-lib.mkMonitoring {
     host = "aerialis";
-    units = [ "postgresql.service" ];
+    units = [
+      "firefox-syncserver.service"
+      "postgresql.service"
+    ];
   };
 
   services.postgresql = {
@@ -41,6 +44,7 @@ in
       "chaotic-nyx"
       "mastodon"
       "openqa"
+      "roundcube"
     ];
     ensureUsers = [
       {
@@ -68,6 +72,10 @@ in
       }
       {
         name = "openqa";
+        ensureDBOwnership = true;
+      }
+      {
+        name = "roundcube";
         ensureDBOwnership = true;
       }
     ];
@@ -101,6 +109,20 @@ in
       # Defaults (128MB / 4GB) are far too small for a cluster shared by multiple services
       shared_buffers = "4GB";
       effective_cache_size = "12GB";
+    };
+  };
+
+  # Lives here to reach the database over the local socket with peer authentication
+  services.firefox-syncserver = {
+    enable = true;
+    database.type = "postgresql";
+    secrets = config.sops.templates."syncserver.env".path;
+    settings.host = "0.0.0.0";
+    singleNode = {
+      enable = true;
+      hostname = "ffsync.garudalinux.org";
+      url = "https://ffsync.garudalinux.org";
+      capacity = 100000;
     };
   };
 
@@ -144,8 +166,11 @@ in
       ${config.services.postgresql.dataDir}/server.crt
   '';
 
-  # Open up ports for Postgres
-  networking.firewall.allowedTCPPorts = [ 5432 ];
+  # Open up ports for Postgres and the Firefox syncserver
+  networking.firewall.allowedTCPPorts = [
+    5432
+    config.services.firefox-syncserver.settings.port
+  ];
 
   sops.secrets."postgres/pg_admin" = { };
   sops.secrets."postgres/netdata" = {
@@ -160,6 +185,22 @@ in
     mode = "0400";
   };
 
+  # Shared with the mail container
+  sops.secrets."mail/roundcube_db_password" = {
+    owner = "postgres";
+    group = "postgres";
+    mode = "0400";
+  };
+
+  sops.secrets."syncserver/master_secret" = { };
+  sops.templates."syncserver.env" = {
+    content = ''
+      SYNC_MASTER_SECRET=${config.sops.placeholder."syncserver/master_secret"}
+      SYNC_TOKENSERVER__FXA_METRICS_HASH_SECRET=${config.sops.placeholder."syncserver/master_secret"}
+    '';
+    restartUnits = [ "firefox-syncserver.service" ];
+  };
+
   systemd.services.postgresql.postStart = lib.mkAfter ''
     PASS=$(cat ${config.sops.secrets."postgres/netdata".path})
     ${config.services.postgresql.package}/bin/psql -U postgres -c "ALTER USER netdata WITH LOGIN PASSWORD '$PASS'"
@@ -170,6 +211,8 @@ in
   systemd.services.postgresql-setup.script = lib.mkAfter ''
     PASS=$(cat ${config.sops.secrets."openqa/db_password".path})
     psql -d postgres -v ON_ERROR_STOP=1 -c "ALTER USER openqa WITH LOGIN PASSWORD '$PASS'"
+    PASS=$(cat ${config.sops.secrets."mail/roundcube_db_password".path})
+    psql -d postgres -v ON_ERROR_STOP=1 -c "ALTER USER roundcube WITH LOGIN PASSWORD '$PASS'"
   '';
 
   system.stateVersion = "23.05";

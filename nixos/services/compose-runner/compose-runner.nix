@@ -97,10 +97,6 @@ let
       "services.vaultwarden"
     ]
     [
-      "syncserver"
-      "services.firefox-syncserver"
-    ]
-    [
       "searxng"
       "services.searxng"
     ]

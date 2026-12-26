@@ -24,7 +24,7 @@ in
   garuda = lib.recursiveUpdate (garuda-lib.mkMonitoring {
     host = "aerialis";
     units = [
-      "dovecot2.service"
+      "dovecot.service"
       "nginx.service"
       "postfix.service"
       "rspamd.service"

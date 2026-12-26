@@ -21,44 +21,31 @@ services:
       APACHE_PORT: 11000
       APACHE_IP_BINDING: 10.0.5.60
       NEXTCLOUD_DATADIR: /var/garuda/compose-runner/docker/nextcloud-aio/nextcloud_data
-  syncserver:
-    container_name: syncserver
-    image: crazymax/firefox-syncserver:edge # newest, versioned one 3 years old
-    volumes: ["./syncserver:/data"]
-    ports: ["5001:5000"]
-    environment:
-      FF_SYNCSERVER_ACCESSLOG: true
-      FF_SYNCSERVER_FORCE_WSGI_ENVIRON: true
-      FF_SYNCSERVER_FORWARDED_ALLOW_IPS: "*"
-      FF_SYNCSERVER_PUBLIC_URL: https://ffsync.garudalinux.org
-      FF_SYNCSERVER_SECRET: ${FF_SYNCSERVER_SECRET:-?err}
-      FF_SYNCSERVER_SQLURI: sqlite:////data/syncserver.db
-      TZ: Europe/Berlin
-    restart: always
   vaultwarden:
     image: vaultwarden/server:1.37.5-alpine
     container_name: vaultwarden
     volumes: ["./bitwarden:/data"]
     ports: ["8081:80"]
     environment:
-      ADMIN_TOKEN: ${BW_ADMIN_TOKEN:-?err}
+      ADMIN_TOKEN: ${BW_ADMIN_TOKEN:?err}
       DOMAIN: https://bitwarden.garudalinux.org
+      LOG_LEVEL: info,request=off
       SIGNUPS_ALLOWED: true
       SMTP_FROM: noreply@garudalinux.org
-      SMTP_HOST: mail.garudalinux.org
-      SMTP_PASSWORD: ${BW_SMTP_PASSWORD:-?err}
+      SMTP_HOST: mail.garudalinux.net
+      SMTP_PASSWORD: ${BW_SMTP_PASSWORD:?err}
       SMTP_PORT: 465
-      SMTP_SSL: true
+      SMTP_SECURITY: force_tls
       SMTP_USERNAME: noreply@garudalinux.org
       WEBSOCKET_ENABLED: true
-      YUBICO_CLIENT_ID: ${BW_YUBICO_CLIENT_ID:-?err}
-      YUBICO_SECRET_KEY: ${BW_YUBICO_ADMIN_SECRET:-?err}
+      YUBICO_CLIENT_ID: ${BW_YUBICO_CLIENT_ID:?err}
+      YUBICO_SECRET_KEY: ${BW_YUBICO_ADMIN_SECRET:?err}
     restart: always
   matterbridge:
     image: registry.gitlab.com/garuda-linux/tools/matterbridge:latest
     container_name: matterbridge
     volumes:
-      - ${MATTERBRIDGE_CONFIG:-?err}:/etc/matterbridge/matterbridge.toml:ro
+      - ${MATTERBRIDGE_CONFIG:?err}:/etc/matterbridge/matterbridge.toml:ro
     deploy:
       restart_policy:
         condition: always
@@ -66,7 +53,7 @@ services:
   watchtower:
     image: nickfedor/watchtower:1.25.0
     container_name: watchtower
-    command: --cleanup matterbridge vaultwarden thelounge syncserver
+    command: --cleanup matterbridge vaultwarden thelounge
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
     restart: always
 volumes:

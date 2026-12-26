@@ -13,11 +13,13 @@
       host = "aerialis";
       units = [
         "compose-runner-mastodon.service"
-        "mastodon-sidekiq.service"
-        "mastodon-streaming.service"
+        "mastodon-sidekiq-all.service"
         "mastodon-web.service"
         "nginx.service"
-      ];
+      ]
+      ++ map (i: "mastodon-streaming-${toString i}.service") (
+        lib.range 1 config.services.mastodon.streamingProcesses
+      );
     }
     // {
       services.compose-runner.mastodon = {
