@@ -31,6 +31,17 @@
   "packageRules": [
     {
       "matchManagers": [
+        "terraform"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "terraform providers",
+      "groupSlug": "terraform"
+    },
+    {
+      "matchManagers": [
         "custom.regex"
       ],
       "matchDepNames": [

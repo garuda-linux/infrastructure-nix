@@ -1,6 +1,6 @@
 services:
   chaotic-backend:
-    image: ghcr.io/chaotic-cx/chaotic-next:2.11.3
+    image: ghcr.io/chaotic-cx/chaotic-next:2.12.0
     container_name: chaotic-backend
     deploy:
       restart_policy:
@@ -44,7 +44,7 @@ services:
       GITLAB_REDIRECT_URI: https://backend.chaotic.cx/api/auth/callback/gitlab
       LOG_LEVEL: debug
       NODE_ENV: production
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?err}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?err}
       PG_DATABASE: chaotic-aur
       PG_HOST: 10.0.5.20
       PG_PASSWORD: ${PG_PASSWORD:?err}
