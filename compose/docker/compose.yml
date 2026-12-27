@@ -22,7 +22,7 @@ services:
       APACHE_IP_BINDING: 10.0.5.60
       NEXTCLOUD_DATADIR: /var/garuda/compose-runner/docker/nextcloud-aio/nextcloud_data
   vaultwarden:
-    image: vaultwarden/server:1.37.5-alpine
+    image: vaultwarden/server:1.38.0-alpine
     container_name: vaultwarden
     volumes: ["./bitwarden:/data"]
     ports: ["8081:80"]
