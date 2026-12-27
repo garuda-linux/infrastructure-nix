@@ -230,9 +230,12 @@ in
         OPENQA_API_SECRET = fromSops { };
         OPENQA_TS_AUTHKEY = fromSops { };
       };
-      schedules."openQA update" = withInputs { only_openqa_image = "true"; } (
-        schedule true "8 17 * * 0" berlin main
-      );
+      schedules = {
+        "openQA update" = withInputs { only_openqa_image = "true"; } (
+          schedule true "8 17 * * 0" berlin main
+        );
+        "UKI update" = withInputs { only_uki = "true"; } (schedule true "17 * * * *" berlin main);
+      };
     };
     "garuda-linux/tools/iso-profiles" = {
       variables.DEPLOY_KEY = sshKey // {

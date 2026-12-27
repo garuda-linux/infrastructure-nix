@@ -41,6 +41,7 @@
     extraConfig = {
       "LOCAL_DOMAIN" = "garudalinux.org";
       "SMTP_DOMAIN" = "social.garudalinux.org";
+      "SMTP_TLS" = "true";
       "WEB_DOMAIN" = "social.garudalinux.org";
     };
     extraEnvFiles = [ config.sops.secrets."mastodon/env".path ];

@@ -347,6 +347,7 @@ in
         protected_branches = {
           master = branch { force = true; } // {
             allowed_to_push = [
+              { access_level = "developer"; }
               { access_level = "maintainer"; }
               { user_id = 41787099; }
             ];
@@ -424,6 +425,11 @@ in
       "garuda-linux/firedragon/firedragon14" = firedragon // {
         description = "Testbed for the upcoming v14 of FireDragon.";
         name = "FireDragon v14";
+        keep_latest_artifact = false;
+        push_rules = {
+          commit_message_regex = "^(?:(?:build|bump|chore|ci|docs|feat|fix|perf|refactor|release|revert|style|test)(?:\\(\\S+\\))?!?:\\s.+|Revert \".*|Merge .*|Squashed .*)$";
+          prevent_secrets = false;
+        };
       };
       "garuda-linux/firedragon/org.garudalinux.firedragon" = project // {
         ci_config_path = "";
@@ -1203,7 +1209,7 @@ in
           "oci"
         ];
         push_rules = {
-          commit_message_regex = "(?-m)^((fixup|squash|amend)! )*([a-z]+\\((distrobox|lima|vm|oci|uki|iso|layers|base|root|desktop|live|drivers|live-initrd|build|secureboot|container|installer|openqa|scripts|ci|docs|deps|cinnamon|cosmic|dr460nized-gaming|dr460nized|gnome|hyprland|i3|kde-lite|mokka|sway|xfce)(, ?[a-z0-9-]+)*\\)!?: |(bump|ci): |Merge |Revert \")";
+          commit_message_regex = "(?-m)^((fixup|squash|amend)! )*([a-z]+\\((distrobox|lima|vm|nspawn|oci|uki|iso|layers|base|root|desktop|live|drivers|live-initrd|build|secureboot|container|installer|openqa|scripts|ci|docs|deps|cinnamon|cosmic|dr460nized-gaming|dr460nized|gnome|hyprland|i3|kde-lite|mokka|sway|xfce)(, ?[a-z0-9-]+)*\\)!?: |(bump|ci): |Merge |Revert \")";
           prevent_secrets = false;
         };
         protected_branches = {
