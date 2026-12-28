@@ -263,7 +263,7 @@ in
         build_timeout = 10800;
         ci_config_path = "";
         default_branch = "main";
-        description = "CachyOS kernel, ensured to always build against nvidia-open-dkms.";
+        description = "CachyOS kernel, ensured to always build against all Nvidia drivers GHT offers.";
         name = "Linux Garuda";
         topics = [
           "cachyos"
@@ -423,7 +423,7 @@ in
         name = "FireDragon v13";
       };
       "garuda-linux/firedragon/firedragon14" = firedragon // {
-        description = "Testbed for the upcoming v14 of FireDragon.";
+        description = "FireDragon is a cross-platform, feature-rich and privacy-focused web browser.";
         name = "FireDragon v14";
         keep_latest_artifact = false;
         push_rules = {

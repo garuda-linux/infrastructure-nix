@@ -250,7 +250,7 @@ in
         RENOVATE_ALLOWED_COMMANDS = public (
           builtins.concatStringsSep "," [
             "^bash packages/update-hashes\\.sh$"
-            "^bash ci/renovate-hashes\\.sh (shim|nix-direnv)$"
+            "^bash ci/renovate-hashes\\.sh (shim|nix-direnv|arch-snapshot)$"
             "^\\./scripts/update-website-hashes\\.sh$"
           ]
         );
