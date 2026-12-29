@@ -12,6 +12,7 @@ let
     "grafana.service"
     "prometheus.service"
     "alertmanager.service"
+    "dragoneye-relay.service"
     "prometheus-tailscale-exporter.service"
     "loki.service"
   ];
@@ -56,10 +57,13 @@ in
         port = mon.ports.alertmanager;
         environmentFile = config.sops.templates."alertmanager-env".path;
         telegram.enable = true;
-        fcm = {
+        healthchecks.enable = true;
+        dragoneye = {
           enable = true;
-          environmentFile = config.sops.templates."alertmanager-fcm-env".path;
-          credentialsFile = config.sops.secrets."monitoring/fcm_service_account".path;
+          port = mon.ports.dragoneyeRelay;
+          webhookSecretFile = config.sops.secrets."monitoring/fcm_relay_secret".path;
+          fcmServiceAccountFile = config.sops.secrets."monitoring/fcm_service_account".path;
+          fcmAppFile = config.sops.secrets."monitoring/fcm_app".path;
         };
       };
 
@@ -231,33 +235,30 @@ in
       loki
       prometheus
       alertmanager
+      dragoneyeRelay
     ];
     interfaces."eth0".allowedTCPPorts = [ mon.ports.nodeExporter ];
   };
 
+  sops.secrets."monitoring/healthchecks_uuid" = { };
   sops.secrets."monitoring/telegram_bot_token" = { };
   sops.templates."alertmanager-env" = {
     mode = "0400";
     content = ''
       TELEGRAM_BOT_TOKEN=${config.sops.placeholder."monitoring/telegram_bot_token"}
-      FCM_RELAY_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
+      DRAGONEYE_WEBHOOK_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
+      HEALTHCHECKS_UUID=${config.sops.placeholder."monitoring/healthchecks_uuid"}
     '';
   };
 
-  sops.secrets."monitoring/fcm_project_id" = { };
-  sops.secrets."monitoring/fcm_token" = { };
-  sops.secrets."monitoring/fcm_relay_secret" = { };
-  sops.secrets."monitoring/fcm_service_account" = { };
-
-  sops.templates."alertmanager-fcm-env" = {
-    mode = "0400";
-    content = ''
-      FIREBASE_PROJECT_ID=${config.sops.placeholder."monitoring/fcm_project_id"}
-      FCM_TOKENS_JSON='{"${config.garuda.monitoring.prometheus.alertmanager.fcm.source}": "${
-        config.sops.placeholder."monitoring/fcm_token"
-      }"}'
-      RELAY_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
-    '';
+  sops.secrets."monitoring/fcm_app" = {
+    restartUnits = [ "dragoneye-relay.service" ];
+  };
+  sops.secrets."monitoring/fcm_relay_secret" = {
+    restartUnits = [ "dragoneye-relay.service" ];
+  };
+  sops.secrets."monitoring/fcm_service_account" = {
+    restartUnits = [ "dragoneye-relay.service" ];
   };
 
   sops.secrets."grafana/gitlab_client_secret" = {

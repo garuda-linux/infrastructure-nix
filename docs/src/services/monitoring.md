@@ -71,6 +71,9 @@ GitLab logins get their role in the main organization from the teams in `terrafo
 | `devops`           | Admin  |
 | `core`, `founders` | Viewer |
 
+The [DragonEye](https://github.com/dr460nf1r3/dragoneye) app sends the ID token of a public GitLab application, which
+Grafana accepts through `[auth.jwt]`. The roles are the same, but a GitLab user without one of these teams is refused.
+
 ## Alerting
 
 Alert rules live in `nixos/services/monitoring/prometheus-rules/` (node-exporter, nginx-exporter, postgres-exporter,
@@ -82,6 +85,33 @@ nspawn containers share the host kernel, so kernel-global metrics (`/proc/meminf
 `scope = "host"`, and Alertmanager inhibits the duplicate alert from the `node-*-containers` jobs while the host's own
 alert keeps firing. Container-local rules (filesystem, systemd, network, conntrack) deliberately carry no such label,
 so a genuine container-only problem is still reported.
+
+### DragonEye relay
+
+All alerts except `Watchdog` also go to the DragonEye relay (`dragoneye.garudalinux.net`), which keeps their history for
+30 days and sends push notifications to the app. Each person needs a user of the relay, created as root in the
+`monitoring` container:
+
+```sh
+dragoneye-relay-user add <name>
+```
+
+The command prints the relay token for the app. The profile in the app needs these values:
+
+| Setting           | Value                                    |
+| ----------------- | ---------------------------------------- |
+| Grafana URL       | `https://grafana.garudalinux.net`        |
+| Issuer URL        | `https://gitlab.com`                     |
+| Client ID         | Application ID of the GitLab application |
+| Scopes            | `openid profile email`                   |
+| Token for Grafana | ID token                                 |
+| Relay URL         | `https://dragoneye.garudalinux.net`      |
+
+The GitLab application must not be confidential. It has the redirect URI `org.dr460nf1r3.dragoneye:/oauth2redirect` and
+the scopes `openid`, `profile` and `email`. Its application ID is the sops secret `grafana/dragoneye_client_id`.
+
+To restore the history, stop `dragoneye-relay.service`, copy `history-backup.db` to `history.db` (owner
+`dragoneye-relay`, mode 600), delete `history.db-wal` and `history.db-shm`, and start the service.
 
 ## Adding a host or container
 

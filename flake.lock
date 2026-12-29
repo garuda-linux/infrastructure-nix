@@ -36,6 +36,29 @@
         "type": "github"
       }
     },
+    "dragoneye": {
+      "inputs": {
+        "chaotic": [],
+        "git-hooks": [],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "treefmt-nix": []
+      },
+      "locked": {
+        "lastModified": 1798563463,
+        "narHash": "sha256-Z9/EbAu2Fww14KgLfXZsr22y964HCUA4peK9Fg7TL8M=",
+        "owner": "dr460nf1r3",
+        "repo": "dragoneye",
+        "rev": "0ede5cada9160d0770ec1012305601e733cbef6e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dr460nf1r3",
+        "repo": "dragoneye",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -326,6 +349,7 @@
     "root": {
       "inputs": {
         "disko": "disko",
+        "dragoneye": "dragoneye",
         "flake-compat": "flake-compat",
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",

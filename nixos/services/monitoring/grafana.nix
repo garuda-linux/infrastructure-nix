@@ -155,6 +155,14 @@ let
     "garuda-linux/teams/founders"
   ];
   gitlabRolePath = "contains(groups_direct, '${gitlabAdminGroup}') && 'Admin' || 'Viewer'";
+  gitlabJwtRolePath = lib.concatStringsSep " || " (
+    map (
+      group:
+      "contains(groups_direct, '${group}') && '${
+        if group == gitlabAdminGroup then "Admin" else "Viewer"
+      }'"
+    ) gitlabAllowedGroups
+  );
 
   adminPasswordScript = pkgs.writeShellScript "grafana-admin-password" ''
     exec ${lib.getExe config.services.grafana.package} cli \
@@ -329,6 +337,24 @@ in
           use_refresh_token = true;
         };
 
+        # DragonEye app: the ID token of its public GitLab application.
+        # Every GitLab user can get one, so role_attribute_strict has to refuse those without a team
+        "auth.jwt" = {
+          enabled = true;
+          header_name = "Authorization";
+          jwk_set_url = "https://gitlab.com/oauth/discovery/keys";
+          expect_claims = builtins.toJSON {
+            iss = "https://gitlab.com";
+            aud = [ "$__file{${config.sops.secrets."grafana/dragoneye_client_id".path}}" ];
+          };
+          username_claim = "preferred_username";
+          email_claim = "email";
+          auto_sign_up = true;
+          role_attribute_path = gitlabJwtRolePath;
+          role_attribute_strict = true;
+          skip_org_role_sync = false;
+        };
+
         "auth.github" = {
           enabled = true;
           name = "GitHub";
@@ -360,6 +386,9 @@ in
         owner = "grafana";
       };
       "grafana/admin_password" = {
+        owner = "grafana";
+      };
+      "grafana/dragoneye_client_id" = {
         owner = "grafana";
       };
       "grafana/fly_token" = {

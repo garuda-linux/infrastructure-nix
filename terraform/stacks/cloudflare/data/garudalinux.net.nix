@@ -14,6 +14,7 @@ in
           content = "infrastructure-nix.pages.dev";
           proxied = true;
         };
+        "dragoneye.garudalinux.net CNAME" = tunnel;
         "garudalinux.net CNAME" = {
           content = "garudalinux.org";
           proxied = true;

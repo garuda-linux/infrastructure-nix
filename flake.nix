@@ -13,6 +13,13 @@
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Relay of the DragonEye app (push notifications and alert history)
+    dragoneye.url = "github:dr460nf1r3/dragoneye";
+    dragoneye.inputs.chaotic.follows = "";
+    dragoneye.inputs.git-hooks.follows = "";
+    dragoneye.inputs.nixpkgs.follows = "nixpkgs";
+    dragoneye.inputs.treefmt-nix.follows = "";
+
     # Flake parts for easy flake management
     flake-parts.url = "github:hercules-ci/flake-parts";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";

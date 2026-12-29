@@ -105,6 +105,7 @@ let
       grafana = 3010;
       prometheus = 9090;
       alertmanager = 9093;
+      dragoneyeRelay = 8099;
       loki = 3030;
       nodeExporter = 3021;
       nginxExporter = 9113;

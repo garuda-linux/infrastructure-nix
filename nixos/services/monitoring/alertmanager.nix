@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -32,7 +31,7 @@ in
         Required variables:
         - TELEGRAM_BOT_TOKEN (if telegram enabled)
         - EMAIL_PASSWORD (if email enabled)
-        - FCM_RELAY_SECRET (if fcm enabled)
+        - DRAGONEYE_WEBHOOK_SECRET (if dragoneye enabled)
         - HEALTHCHECKS_UUID (if healthchecks enabled)
       '';
     };
@@ -82,54 +81,42 @@ in
 
     healthchecks.enable = mkEnableOption "Ping healthchecks.io while alerting works";
 
-    fcm = {
-      enable = mkEnableOption "Enable push notifications via the Alertmanager to FCM relay";
+    dragoneye = {
+      enable = mkEnableOption "the relay of the DragonEye app (push notifications and alert history)";
 
       port = mkOption {
         default = 8099;
         type = types.port;
         description = mdDoc ''
-          The port for the relay to listen on (always 127.0.0.1).
+          The port for the relay to listen on. The default of the relay (9095)
+          is also the default gRPC port of Loki.
         '';
       };
 
-      source = mkOption {
-        default = "garuda";
-        type = types.str;
-        description = mdDoc ''
-          Source name sent with each push. Must be a key of
-          FCM_TOKENS_JSON in the relay's environment file.
-        '';
-      };
-
-      severities = mkOption {
-        default = [
-          "critical"
-          "warning"
-        ];
-        type = types.listOf types.str;
-        description = mdDoc ''
-          Alert severities that are pushed to the watch.
-        '';
-      };
-
-      environmentFile = mkOption {
+      webhookSecretFile = mkOption {
         type = types.path;
-        example = "/run/secrets/alertmanager-fcm.env";
+        example = "/run/secrets/dragoneye-webhook-secret";
         description = mdDoc ''
-          Environment file for the relay. Required variables:
-          - FIREBASE_PROJECT_ID
-          - FCM_TOKENS_JSON (JSON map of source name to FCM token)
-          - RELAY_SECRET (must match FCM_RELAY_SECRET of Alertmanager)
+          File with the secret that Alertmanager sends to the relay
+          (at least 32 characters). Must match DRAGONEYE_WEBHOOK_SECRET
+          of Alertmanager.
         '';
       };
 
-      credentialsFile = mkOption {
+      fcmServiceAccountFile = mkOption {
         type = types.path;
         example = "/run/secrets/fcm-service-account.json";
         description = mdDoc ''
-          Firebase service-account JSON key, passed to the relay
-          via systemd LoadCredential.
+          Firebase service-account JSON key.
+        '';
+      };
+
+      fcmAppFile = mkOption {
+        type = types.path;
+        example = "/run/secrets/google-services.json";
+        description = mdDoc ''
+          google-services.json of the Android app
+          org.dr460nf1r3.dragoneye in the same Firebase project.
         '';
       };
     };
@@ -168,43 +155,14 @@ in
   };
 
   config = lib.mkIf (cfg.enable && cfg.prometheus.enable && cfg.prometheus.alertmanager.enable) {
-    systemd.services.alertmanager-fcm = lib.mkIf cfg.prometheus.alertmanager.fcm.enable {
-      description = "Alertmanager to FCM push relay";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "network-online.target" ];
-      wants = [ "network-online.target" ];
-      environment = {
-        RELAY_PORT = toString cfg.prometheus.alertmanager.fcm.port;
-        GOOGLE_APPLICATION_CREDENTIALS = "%d/service-account.json";
-      };
-      serviceConfig = {
-        ExecStart = lib.getExe pkgs.alertmanager-fcm;
-        EnvironmentFile = cfg.prometheus.alertmanager.fcm.environmentFile;
-        LoadCredential = "service-account.json:${cfg.prometheus.alertmanager.fcm.credentialsFile}";
-        Restart = "always";
-        RestartSec = 5;
-        DynamicUser = true;
-        CapabilityBoundingSet = "";
-        LockPersonality = true;
-        MemoryDenyWriteExecute = true;
-        NoNewPrivileges = true;
-        PrivateDevices = true;
-        PrivateTmp = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHome = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectSystem = "strict";
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-        ];
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        SystemCallArchitectures = "native";
+    services.dragoneye-relay = lib.mkIf cfg.prometheus.alertmanager.dragoneye.enable {
+      enable = true;
+      host = "0.0.0.0";
+      inherit (cfg.prometheus.alertmanager.dragoneye) port webhookSecretFile;
+      alertmanagerUrl = "http://127.0.0.1:${toString cfg.prometheus.alertmanager.port}";
+      fcm = {
+        serviceAccountFile = cfg.prometheus.alertmanager.dragoneye.fcmServiceAccountFile;
+        appFile = cfg.prometheus.alertmanager.dragoneye.fcmAppFile;
       };
     };
 
@@ -243,11 +201,8 @@ in
               }
             ]
             # continue = true lets the alert also reach the Telegram routes below
-            ++ lib.optional cfg.prometheus.alertmanager.fcm.enable {
-              matchers = [
-                ''severity=~"${lib.concatStringsSep "|" cfg.prometheus.alertmanager.fcm.severities}"''
-              ];
-              receiver = "fcm";
+            ++ lib.optional cfg.prometheus.alertmanager.dragoneye.enable {
+              receiver = "dragoneye";
               continue = true;
             }
             ++ [
@@ -257,7 +212,7 @@ in
                 routes = [ lowSeverity ];
               }
               lowSeverity
-              # The parent receiver is only used if no route matched, and fcm already did
+              # The parent receiver is only used if no route matched, and dragoneye already did
               { receiver = "garuda"; }
             ];
         };
@@ -353,14 +308,13 @@ in
               };
             }
           ]
-          # Resolved notifications are what clear alerts on the fcm receiver
-          ++ lib.optional cfg.prometheus.alertmanager.fcm.enable {
-            name = "fcm";
+          ++ lib.optional cfg.prometheus.alertmanager.dragoneye.enable {
+            name = "dragoneye";
             webhook_configs = [
               {
-                url = "http://127.0.0.1:${toString cfg.prometheus.alertmanager.fcm.port}/hook/${cfg.prometheus.alertmanager.fcm.source}";
+                url = "http://127.0.0.1:${toString cfg.prometheus.alertmanager.dragoneye.port}/api/v1/webhook/alertmanager";
                 send_resolved = true;
-                http_config.authorization.credentials = "$FCM_RELAY_SECRET";
+                http_config.authorization.credentials = "$DRAGONEYE_WEBHOOK_SECRET";
               }
             ];
           };

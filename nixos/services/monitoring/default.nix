@@ -1,4 +1,5 @@
 {
+  inputs,
   lib,
   ...
 }:
@@ -12,6 +13,7 @@
     ./fluent-bit.nix
     ./nixos-info.nix
     ./rspamd.nix
+    inputs.dragoneye.nixosModules.relay
   ];
 
   options.garuda.monitoring = with lib; {

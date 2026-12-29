@@ -302,6 +302,10 @@ let
       upstream = "http://10.0.5.100:9093";
       acmeHost = "garudalinux.net";
     };
+    "dragoneye.garudalinux.net" = mkCloudflaredVhost {
+      upstream = "http://10.0.5.100:8099";
+      acmeHost = "garudalinux.net";
+    };
     "_" = mkCatchAllVhost { };
   };
 in

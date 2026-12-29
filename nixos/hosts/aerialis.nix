@@ -1,5 +1,7 @@
 {
   garuda-lib,
+  lib,
+  pkgs,
   ...
 }:
 let
@@ -65,6 +67,7 @@ in
         excludePatterns = [
           # A copy of a live data directory is not restorable, borgmatic dumps the databases instead
           "/data_1/containers/postgres/data"
+          "/data_1/containers/monitoring/dragoneye-relay/history.db*"
         ];
         postgresqlContainer = "postgres";
       };
@@ -318,6 +321,11 @@ in
               mountPoint = "/var/lib/private/alertmanager";
             }
             {
+              name = "dragoneye-relay";
+              hostPath = "/data_1/containers/monitoring/dragoneye-relay";
+              mountPoint = "/var/lib/dragoneye-relay";
+            }
+            {
               name = "prometheus";
               hostPath = "/data_1/containers/monitoring/prometheus";
               mountPoint = "/var/lib/prometheus2";
@@ -358,6 +366,11 @@ in
       ];
     }
     // {
+      # borgmatic's own SQLite hook dumps SQL without user_version, and the relay then fails to migrate a restored database
+      borgmatic.serviceConfig.ExecStartPre = [
+        ''+${lib.getExe pkgs.nixos-container} run monitoring -- ${lib.getExe' pkgs.util-linux "setpriv"} --reuid dragoneye-relay --regid dragoneye-relay --clear-groups ${lib.getExe pkgs.sqlite} /var/lib/dragoneye-relay/history.db ".backup /var/lib/dragoneye-relay/history-backup.db"''
+      ];
+
       loki-tailnet-proxy = garuda-lib.mkTunnel {
         bind = mon.tailnetIPs.aerialis;
         listen = mon.ports.loki;
