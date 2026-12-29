@@ -1209,7 +1209,7 @@ in
           "oci"
         ];
         push_rules = {
-          commit_message_regex = "(?-m)^((fixup|squash|amend)! )*([a-z]+\\((distrobox|lima|vm|nspawn|oci|uki|iso|layers|base|root|desktop|live|drivers|live-initrd|build|secureboot|container|installer|openqa|scripts|ci|docs|deps|cinnamon|cosmic|dr460nized-gaming|dr460nized|gnome|hyprland|i3|kde-lite|mokka|sway|xfce)(, ?[a-z0-9-]+)*\\)!?: |(bump|ci): |Merge |Revert \")";
+          commit_message_regex = "(?-m)^((fixup|squash|amend)! )*([a-z]+\\((distrobox|lima|vm|recovery|nspawn|oci|uki|iso|layers|base|root|desktop|live|drivers|live-initrd|build|secureboot|container|installer|openqa|scripts|ci|docs|deps|cinnamon|cosmic|dr460nized-gaming|dr460nized|gnome|hyprland|i3|kde-lite|mokka|sway|xfce)(, ?[a-z0-9-]+)*\\)!?: |(bump|ci): |Merge |Revert \")";
           prevent_secrets = false;
         };
         protected_branches = {

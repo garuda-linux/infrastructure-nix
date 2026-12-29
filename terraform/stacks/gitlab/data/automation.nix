@@ -232,12 +232,11 @@ in
         TELEGRAM_BOT_TOKEN = fromSops { };
         TELEGRAM_CHAT_ID = fromSops { };
       };
-      schedules = {
-        "openQA update" = withInputs { only_openqa_image = "true"; } (
-          schedule true "8 17 * * 0" berlin main
-        );
-        "UKI update" = withInputs { only_uki = "true"; } (schedule true "17 * * * *" berlin main);
-      };
+      # Its update schedule triggers the UKI build
+      job_token_allowlist = [ "garuda-linux/pkgbuilds" ];
+      schedules."openQA update" = withInputs { only_openqa_image = "true"; } (
+        schedule true "8 17 * * 0" berlin main
+      );
     };
     "garuda-linux/tools/iso-profiles" = {
       variables.DEPLOY_KEY = sshKey // {
