@@ -46,6 +46,7 @@ services:
     container_name: matterbridge
     volumes:
       - ${MATTERBRIDGE_CONFIG:?err}:/etc/matterbridge/matterbridge.toml:ro
+      - ./matterbridge:/data
     deploy:
       restart_policy:
         condition: always
