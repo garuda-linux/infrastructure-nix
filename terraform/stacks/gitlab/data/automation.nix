@@ -229,6 +229,8 @@ in
         OPENQA_API_KEY = fromSops { };
         OPENQA_API_SECRET = fromSops { };
         OPENQA_TS_AUTHKEY = fromSops { };
+        TELEGRAM_BOT_TOKEN = fromSops { };
+        TELEGRAM_CHAT_ID = fromSops { };
       };
       schedules = {
         "openQA update" = withInputs { only_openqa_image = "true"; } (
