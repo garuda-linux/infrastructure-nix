@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-b7a87eec.js";
+            window.path_to_searchindex_js = "../../searchindex-14a7acdd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-b88a1b18.js"></script>
@@ -487,6 +487,10 @@ let
     };
     "alertmanager.garudalinux.net" = mkZerotrustVhost {
       upstream = "http://10.0.5.100:9093";
+      acmeHost = "garudalinux.net";
+    };
+    "dragoneye.garudalinux.net" = mkCloudflaredVhost {
+      upstream = "http://10.0.5.100:8099";
       acmeHost = "garudalinux.net";
     };
     "_" = mkCatchAllVhost { };

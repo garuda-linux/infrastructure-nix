@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-b7a87eec.js";
+            window.path_to_searchindex_js = "../../searchindex-14a7acdd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-b88a1b18.js"></script>
@@ -260,7 +260,7 @@ See <a href="../../procedures/disaster-recovery.html">Disaster recovery</a> for 
       APACHE_IP_BINDING: 10.0.5.60
       NEXTCLOUD_DATADIR: /var/garuda/compose-runner/docker/nextcloud-aio/nextcloud_data
   vaultwarden:
-    image: vaultwarden/server:1.37.5-alpine
+    image: vaultwarden/server:1.38.0-alpine
     container_name: vaultwarden
     volumes: ["./bitwarden:/data"]
     ports: ["8081:80"]
@@ -284,12 +284,13 @@ See <a href="../../procedures/disaster-recovery.html">Disaster recovery</a> for 
     container_name: matterbridge
     volumes:
       - ${MATTERBRIDGE_CONFIG:?err}:/etc/matterbridge/matterbridge.toml:ro
+      - ./matterbridge:/data
     deploy:
       restart_policy:
         condition: always
         delay: 120s
   watchtower:
-    image: nickfedor/watchtower:1.25.0
+    image: nickfedor/watchtower:1.26.0
     container_name: watchtower
     command: --cleanup matterbridge vaultwarden thelounge
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]

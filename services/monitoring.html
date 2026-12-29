@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../searchindex-b7a87eec.js";
+            window.path_to_searchindex_js = "../searchindex-14a7acdd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b88a1b18.js"></script>
@@ -249,6 +249,8 @@ in <code>nixos/services/monitoring/grafana.nix</code> through the Admin API.</p>
 </tbody>
 </table>
 </div>
+<p>The <a href="https://github.com/dr460nf1r3/dragoneye">DragonEye</a> app sends the ID token of a public GitLab application, which
+Grafana accepts through <code>[auth.jwt]</code>. The roles are the same, but a GitLab user without one of these teams is refused.</p>
 <h2 id="alerting"><a class="header" href="#alerting">Alerting</a></h2>
 <p>Alert rules live in <code>nixos/services/monitoring/prometheus-rules/</code> (node-exporter, nginx-exporter, postgres-exporter,
 smartctl-exporter, borgmatic and self-monitoring rules). Alertmanager delivers firing and resolved alerts to Telegram
@@ -258,6 +260,32 @@ as of right now. It can of course be extended to other channels as well.</p>
 <code>scope = "host"</code>, and Alertmanager inhibits the duplicate alert from the <code>node-*-containers</code> jobs while the host’s own
 alert keeps firing. Container-local rules (filesystem, systemd, network, conntrack) deliberately carry no such label,
 so a genuine container-only problem is still reported.</p>
+<h3 id="dragoneye-relay"><a class="header" href="#dragoneye-relay">DragonEye relay</a></h3>
+<p>All alerts except <code>Watchdog</code> also go to the DragonEye relay (<code>dragoneye.garudalinux.net</code>), which keeps their history for
+30 days and sends push notifications to the app. Each person needs a user of the relay, created as root in the
+<code>monitoring</code> container:</p>
+<pre><code class="language-sh">dragoneye-relay-user add &lt;name&gt;
+</code></pre>
+<p>The command prints the relay token for the app. The profile in the app needs these values:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Setting</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Grafana URL</td><td><code>https://grafana.garudalinux.net</code></td></tr>
+<tr><td>Issuer URL</td><td><code>https://gitlab.com</code></td></tr>
+<tr><td>Client ID</td><td>Application ID of the GitLab application</td></tr>
+<tr><td>Scopes</td><td><code>openid profile email</code></td></tr>
+<tr><td>Token for Grafana</td><td>ID token</td></tr>
+<tr><td>Relay URL</td><td><code>https://dragoneye.garudalinux.net</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The GitLab application must not be confidential. It has the redirect URI <code>org.dr460nf1r3.dragoneye:/oauth2redirect</code> and
+the scopes <code>openid</code>, <code>profile</code> and <code>email</code>. Its application ID is the sops secret <code>grafana/dragoneye_client_id</code>.</p>
+<p>To restore the history, stop <code>dragoneye-relay.service</code>, copy <code>history-backup.db</code> to <code>history.db</code> (owner
+<code>dragoneye-relay</code>, mode 600), delete <code>history.db-wal</code> and <code>history.db-shm</code>, and start the service.</p>
 <h2 id="adding-a-host-or-container"><a class="header" href="#adding-a-host-or-container">Adding a host or container</a></h2>
 <p>Set <code>garuda.monitoring</code> on the host or container. <code>garuda-lib.mkMonitoring</code> also adds the units to the the MOTD and
 into Fluent Bit’s log collection:</p>

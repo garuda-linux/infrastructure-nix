@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "searchindex-b7a87eec.js";
+            window.path_to_searchindex_js = "searchindex-14a7acdd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b88a1b18.js"></script>
@@ -789,6 +789,8 @@ They may operate the repository by doing all kinds of packaging-related tasks su
 <h2 id="host-configuration"><a class="header" href="#host-configuration">Host configuration</a></h2>
 <pre><code class="language-nix">{
   garuda-lib,
+  lib,
+  pkgs,
   ...
 }:
 let
@@ -854,6 +856,7 @@ in
         excludePatterns = [
           # A copy of a live data directory is not restorable, borgmatic dumps the databases instead
           "/data_1/containers/postgres/data"
+          "/data_1/containers/monitoring/dragoneye-relay/history.db*"
         ];
         postgresqlContainer = "postgres";
       };
@@ -1107,6 +1110,11 @@ in
               mountPoint = "/var/lib/private/alertmanager";
             }
             {
+              name = "dragoneye-relay";
+              hostPath = "/data_1/containers/monitoring/dragoneye-relay";
+              mountPoint = "/var/lib/dragoneye-relay";
+            }
+            {
               name = "prometheus";
               hostPath = "/data_1/containers/monitoring/prometheus";
               mountPoint = "/var/lib/prometheus2";
@@ -1147,6 +1155,11 @@ in
       ];
     }
     // {
+      # borgmatic's own SQLite hook dumps SQL without user_version, and the relay then fails to migrate a restored database
+      borgmatic.serviceConfig.ExecStartPre = [
+        ''+${lib.getExe pkgs.nixos-container} run monitoring -- ${lib.getExe' pkgs.util-linux "setpriv"} --reuid dragoneye-relay --regid dragoneye-relay --clear-groups ${lib.getExe pkgs.sqlite} /var/lib/dragoneye-relay/history.db ".backup /var/lib/dragoneye-relay/history-backup.db"''
+      ];
+
       loki-tailnet-proxy = garuda-lib.mkTunnel {
         bind = mon.tailnetIPs.aerialis;
         listen = mon.ports.loki;
@@ -1354,7 +1367,7 @@ in
 <h3 id="docker-containers"><a class="header" href="#docker-containers">Docker containers</a></h3>
 <pre><code class="language-yaml">services:
   chaotic-backend:
-    image: ghcr.io/chaotic-cx/chaotic-next:2.11.3
+    image: ghcr.io/chaotic-cx/chaotic-next:2.13.0
     container_name: chaotic-backend
     deploy:
       restart_policy:
@@ -1398,7 +1411,7 @@ in
       GITLAB_REDIRECT_URI: https://backend.chaotic.cx/api/auth/callback/gitlab
       LOG_LEVEL: debug
       NODE_ENV: production
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?err}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?err}
       PG_DATABASE: chaotic-aur
       PG_HOST: 10.0.5.20
       PG_PASSWORD: ${PG_PASSWORD:?err}
@@ -1503,7 +1516,7 @@ See <a href="#disaster-recovery">Disaster recovery</a> for restoring.</p>
       APACHE_IP_BINDING: 10.0.5.60
       NEXTCLOUD_DATADIR: /var/garuda/compose-runner/docker/nextcloud-aio/nextcloud_data
   vaultwarden:
-    image: vaultwarden/server:1.37.5-alpine
+    image: vaultwarden/server:1.38.0-alpine
     container_name: vaultwarden
     volumes: ["./bitwarden:/data"]
     ports: ["8081:80"]
@@ -1527,12 +1540,13 @@ See <a href="#disaster-recovery">Disaster recovery</a> for restoring.</p>
     container_name: matterbridge
     volumes:
       - ${MATTERBRIDGE_CONFIG:?err}:/etc/matterbridge/matterbridge.toml:ro
+      - ./matterbridge:/data
     deploy:
       restart_policy:
         condition: always
         delay: 120s
   watchtower:
-    image: nickfedor/watchtower:1.25.0
+    image: nickfedor/watchtower:1.26.0
     container_name: watchtower
     command: --cleanup matterbridge vaultwarden thelounge
     volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
@@ -1693,7 +1707,7 @@ volumes:
     ports: ['3002:3000']
     restart: always
   watchtower:
-    image: nickfedor/watchtower:1.25.0
+    image: nickfedor/watchtower:1.26.0
     container_name: watchtower
     command: --cleanup searx lingva librey
     volumes: ['/var/run/docker.sock:/var/run/docker.sock']
@@ -2125,6 +2139,7 @@ in
     extraConfig = {
       "LOCAL_DOMAIN" = "garudalinux.org";
       "SMTP_DOMAIN" = "social.garudalinux.org";
+      "SMTP_TLS" = "true";
       "WEB_DOMAIN" = "social.garudalinux.org";
     };
     extraEnvFiles = [ config.sops.secrets."mastodon/env".path ];
@@ -2250,6 +2265,7 @@ let
     "grafana.service"
     "prometheus.service"
     "alertmanager.service"
+    "dragoneye-relay.service"
     "prometheus-tailscale-exporter.service"
     "loki.service"
   ];
@@ -2294,10 +2310,13 @@ in
         port = mon.ports.alertmanager;
         environmentFile = config.sops.templates."alertmanager-env".path;
         telegram.enable = true;
-        fcm = {
+        healthchecks.enable = true;
+        dragoneye = {
           enable = true;
-          environmentFile = config.sops.templates."alertmanager-fcm-env".path;
-          credentialsFile = config.sops.secrets."monitoring/fcm_service_account".path;
+          port = mon.ports.dragoneyeRelay;
+          webhookSecretFile = config.sops.secrets."monitoring/fcm_relay_secret".path;
+          fcmServiceAccountFile = config.sops.secrets."monitoring/fcm_service_account".path;
+          fcmAppFile = config.sops.secrets."monitoring/fcm_app".path;
         };
       };
 
@@ -2335,16 +2354,19 @@ in
       applicationTargets = [
         {
           name = "dovecot";
+          instance = "mail";
           address = mon.aerialisContainers.mail;
           port = mon.ports.dovecotMetrics;
         }
         {
           name = "postfix";
+          instance = "mail";
           address = mon.aerialisContainers.mail;
           port = mon.ports.postfixExporter;
         }
         {
           name = "redis";
+          instance = "chaotic-backend";
           address = mon.aerialisContainers.chaotic-backend;
           port = mon.ports.redisExporter;
         }
@@ -2385,27 +2407,30 @@ in
       ++ [
         {
           job_name = "nginx";
-          static_configs = [
-            {
-              targets = mon.nginxTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.nginxTargets;
         }
         {
           job_name = "cloudflared";
-          static_configs = [
-            {
-              targets = mon.cloudflaredTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.cloudflaredTargets;
         }
         {
           job_name = "gitlab-runner";
-          static_configs = [
-            {
-              targets = mon.gitlabRunnerTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.gitlabRunnerTargets;
           scrape_interval = "30s";
         }
         {
@@ -2423,6 +2448,9 @@ in
           static_configs = [
             {
               targets = [ "127.0.0.1:${toString mon.ports.loki}" ];
+              labels = {
+                instance = config.networking.hostName;
+              };
             }
           ];
         }
@@ -2431,6 +2459,9 @@ in
           static_configs = [
             {
               targets = [ "127.0.0.1:${toString mon.ports.alertmanager}" ];
+              labels = {
+                instance = config.networking.hostName;
+              };
             }
           ];
         }
@@ -2457,33 +2488,30 @@ in
       loki
       prometheus
       alertmanager
+      dragoneyeRelay
     ];
     interfaces."eth0".allowedTCPPorts = [ mon.ports.nodeExporter ];
   };
 
+  sops.secrets."monitoring/healthchecks_uuid" = { };
   sops.secrets."monitoring/telegram_bot_token" = { };
   sops.templates."alertmanager-env" = {
     mode = "0400";
     content = ''
       TELEGRAM_BOT_TOKEN=${config.sops.placeholder."monitoring/telegram_bot_token"}
-      FCM_RELAY_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
+      DRAGONEYE_WEBHOOK_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
+      HEALTHCHECKS_UUID=${config.sops.placeholder."monitoring/healthchecks_uuid"}
     '';
   };
 
-  sops.secrets."monitoring/fcm_project_id" = { };
-  sops.secrets."monitoring/fcm_token" = { };
-  sops.secrets."monitoring/fcm_relay_secret" = { };
-  sops.secrets."monitoring/fcm_service_account" = { };
-
-  sops.templates."alertmanager-fcm-env" = {
-    mode = "0400";
-    content = ''
-      FIREBASE_PROJECT_ID=${config.sops.placeholder."monitoring/fcm_project_id"}
-      FCM_TOKENS_JSON='{"${config.garuda.monitoring.prometheus.alertmanager.fcm.source}": "${
-        config.sops.placeholder."monitoring/fcm_token"
-      }"}'
-      RELAY_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
-    '';
+  sops.secrets."monitoring/fcm_app" = {
+    restartUnits = [ "dragoneye-relay.service" ];
+  };
+  sops.secrets."monitoring/fcm_relay_secret" = {
+    restartUnits = [ "dragoneye-relay.service" ];
+  };
+  sops.secrets."monitoring/fcm_service_account" = {
+    restartUnits = [ "dragoneye-relay.service" ];
   };
 
   sops.secrets."grafana/gitlab_client_secret" = {
@@ -3306,6 +3334,10 @@ let
     };
     "alertmanager.garudalinux.net" = mkZerotrustVhost {
       upstream = "http://10.0.5.100:9093";
+      acmeHost = "garudalinux.net";
+    };
+    "dragoneye.garudalinux.net" = mkCloudflaredVhost {
+      upstream = "http://10.0.5.100:8099";
       acmeHost = "garudalinux.net";
     };
     "_" = mkCatchAllVhost { };
@@ -5799,6 +5831,8 @@ in <code>nixos/services/monitoring/grafana.nix</code> through the Admin API.</p>
 </tbody>
 </table>
 </div>
+<p>The <a href="https://github.com/dr460nf1r3/dragoneye">DragonEye</a> app sends the ID token of a public GitLab application, which
+Grafana accepts through <code>[auth.jwt]</code>. The roles are the same, but a GitLab user without one of these teams is refused.</p>
 <h2 id="alerting"><a class="header" href="#alerting">Alerting</a></h2>
 <p>Alert rules live in <code>nixos/services/monitoring/prometheus-rules/</code> (node-exporter, nginx-exporter, postgres-exporter,
 smartctl-exporter, borgmatic and self-monitoring rules). Alertmanager delivers firing and resolved alerts to Telegram
@@ -5808,6 +5842,32 @@ as of right now. It can of course be extended to other channels as well.</p>
 <code>scope = "host"</code>, and Alertmanager inhibits the duplicate alert from the <code>node-*-containers</code> jobs while the host’s own
 alert keeps firing. Container-local rules (filesystem, systemd, network, conntrack) deliberately carry no such label,
 so a genuine container-only problem is still reported.</p>
+<h3 id="dragoneye-relay"><a class="header" href="#dragoneye-relay">DragonEye relay</a></h3>
+<p>All alerts except <code>Watchdog</code> also go to the DragonEye relay (<code>dragoneye.garudalinux.net</code>), which keeps their history for
+30 days and sends push notifications to the app. Each person needs a user of the relay, created as root in the
+<code>monitoring</code> container:</p>
+<pre><code class="language-sh">dragoneye-relay-user add &lt;name&gt;
+</code></pre>
+<p>The command prints the relay token for the app. The profile in the app needs these values:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Setting</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Grafana URL</td><td><code>https://grafana.garudalinux.net</code></td></tr>
+<tr><td>Issuer URL</td><td><code>https://gitlab.com</code></td></tr>
+<tr><td>Client ID</td><td>Application ID of the GitLab application</td></tr>
+<tr><td>Scopes</td><td><code>openid profile email</code></td></tr>
+<tr><td>Token for Grafana</td><td>ID token</td></tr>
+<tr><td>Relay URL</td><td><code>https://dragoneye.garudalinux.net</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The GitLab application must not be confidential. It has the redirect URI <code>org.dr460nf1r3.dragoneye:/oauth2redirect</code> and
+the scopes <code>openid</code>, <code>profile</code> and <code>email</code>. Its application ID is the sops secret <code>grafana/dragoneye_client_id</code>.</p>
+<p>To restore the history, stop <code>dragoneye-relay.service</code>, copy <code>history-backup.db</code> to <code>history.db</code> (owner
+<code>dragoneye-relay</code>, mode 600), delete <code>history.db-wal</code> and <code>history.db-shm</code>, and start the service.</p>
 <h2 id="adding-a-host-or-container"><a class="header" href="#adding-a-host-or-container">Adding a host or container</a></h2>
 <p>Set <code>garuda.monitoring</code> on the host or container. <code>garuda-lib.mkMonitoring</code> also adds the units to the the MOTD and
 into Fluent Bit’s log collection:</p>

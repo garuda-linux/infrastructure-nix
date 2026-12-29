@@ -36,7 +36,7 @@
             const path_to_root = "../../";
             const default_light_theme = "mocha";
             const default_dark_theme = "mocha";
-            window.path_to_searchindex_js = "../../searchindex-b7a87eec.js";
+            window.path_to_searchindex_js = "../../searchindex-14a7acdd.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-b88a1b18.js"></script>
@@ -202,6 +202,7 @@ let
     "grafana.service"
     "prometheus.service"
     "alertmanager.service"
+    "dragoneye-relay.service"
     "prometheus-tailscale-exporter.service"
     "loki.service"
   ];
@@ -246,10 +247,13 @@ in
         port = mon.ports.alertmanager;
         environmentFile = config.sops.templates."alertmanager-env".path;
         telegram.enable = true;
-        fcm = {
+        healthchecks.enable = true;
+        dragoneye = {
           enable = true;
-          environmentFile = config.sops.templates."alertmanager-fcm-env".path;
-          credentialsFile = config.sops.secrets."monitoring/fcm_service_account".path;
+          port = mon.ports.dragoneyeRelay;
+          webhookSecretFile = config.sops.secrets."monitoring/fcm_relay_secret".path;
+          fcmServiceAccountFile = config.sops.secrets."monitoring/fcm_service_account".path;
+          fcmAppFile = config.sops.secrets."monitoring/fcm_app".path;
         };
       };
 
@@ -287,16 +291,19 @@ in
       applicationTargets = [
         {
           name = "dovecot";
+          instance = "mail";
           address = mon.aerialisContainers.mail;
           port = mon.ports.dovecotMetrics;
         }
         {
           name = "postfix";
+          instance = "mail";
           address = mon.aerialisContainers.mail;
           port = mon.ports.postfixExporter;
         }
         {
           name = "redis";
+          instance = "chaotic-backend";
           address = mon.aerialisContainers.chaotic-backend;
           port = mon.ports.redisExporter;
         }
@@ -337,27 +344,30 @@ in
       ++ [
         {
           job_name = "nginx";
-          static_configs = [
-            {
-              targets = mon.nginxTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.nginxTargets;
         }
         {
           job_name = "cloudflared";
-          static_configs = [
-            {
-              targets = mon.cloudflaredTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.cloudflaredTargets;
         }
         {
           job_name = "gitlab-runner";
-          static_configs = [
-            {
-              targets = mon.gitlabRunnerTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.gitlabRunnerTargets;
           scrape_interval = "30s";
         }
         {
@@ -375,6 +385,9 @@ in
           static_configs = [
             {
               targets = [ "127.0.0.1:${toString mon.ports.loki}" ];
+              labels = {
+                instance = config.networking.hostName;
+              };
             }
           ];
         }
@@ -383,6 +396,9 @@ in
           static_configs = [
             {
               targets = [ "127.0.0.1:${toString mon.ports.alertmanager}" ];
+              labels = {
+                instance = config.networking.hostName;
+              };
             }
           ];
         }
@@ -409,33 +425,30 @@ in
       loki
       prometheus
       alertmanager
+      dragoneyeRelay
     ];
     interfaces."eth0".allowedTCPPorts = [ mon.ports.nodeExporter ];
   };
 
+  sops.secrets."monitoring/healthchecks_uuid" = { };
   sops.secrets."monitoring/telegram_bot_token" = { };
   sops.templates."alertmanager-env" = {
     mode = "0400";
     content = ''
       TELEGRAM_BOT_TOKEN=${config.sops.placeholder."monitoring/telegram_bot_token"}
-      FCM_RELAY_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
+      DRAGONEYE_WEBHOOK_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
+      HEALTHCHECKS_UUID=${config.sops.placeholder."monitoring/healthchecks_uuid"}
     '';
   };
 
-  sops.secrets."monitoring/fcm_project_id" = { };
-  sops.secrets."monitoring/fcm_token" = { };
-  sops.secrets."monitoring/fcm_relay_secret" = { };
-  sops.secrets."monitoring/fcm_service_account" = { };
-
-  sops.templates."alertmanager-fcm-env" = {
-    mode = "0400";
-    content = ''
-      FIREBASE_PROJECT_ID=${config.sops.placeholder."monitoring/fcm_project_id"}
-      FCM_TOKENS_JSON='{"${config.garuda.monitoring.prometheus.alertmanager.fcm.source}": "${
-        config.sops.placeholder."monitoring/fcm_token"
-      }"}'
-      RELAY_SECRET=${config.sops.placeholder."monitoring/fcm_relay_secret"}
-    '';
+  sops.secrets."monitoring/fcm_app" = {
+    restartUnits = [ "dragoneye-relay.service" ];
+  };
+  sops.secrets."monitoring/fcm_relay_secret" = {
+    restartUnits = [ "dragoneye-relay.service" ];
+  };
+  sops.secrets."monitoring/fcm_service_account" = {
+    restartUnits = [ "dragoneye-relay.service" ];
   };
 
   sops.secrets."grafana/gitlab_client_secret" = {
