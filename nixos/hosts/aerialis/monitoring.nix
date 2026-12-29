@@ -97,16 +97,19 @@ in
       applicationTargets = [
         {
           name = "dovecot";
+          instance = "mail";
           address = mon.aerialisContainers.mail;
           port = mon.ports.dovecotMetrics;
         }
         {
           name = "postfix";
+          instance = "mail";
           address = mon.aerialisContainers.mail;
           port = mon.ports.postfixExporter;
         }
         {
           name = "redis";
+          instance = "chaotic-backend";
           address = mon.aerialisContainers.chaotic-backend;
           port = mon.ports.redisExporter;
         }
@@ -147,27 +150,30 @@ in
       ++ [
         {
           job_name = "nginx";
-          static_configs = [
-            {
-              targets = mon.nginxTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.nginxTargets;
         }
         {
           job_name = "cloudflared";
-          static_configs = [
-            {
-              targets = mon.cloudflaredTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.cloudflaredTargets;
         }
         {
           job_name = "gitlab-runner";
-          static_configs = [
-            {
-              targets = mon.gitlabRunnerTargets;
-            }
-          ];
+          static_configs = map (t: {
+            targets = [ t.target ];
+            labels = {
+              instance = t.name;
+            };
+          }) mon.gitlabRunnerTargets;
           scrape_interval = "30s";
         }
         {
@@ -185,6 +191,9 @@ in
           static_configs = [
             {
               targets = [ "127.0.0.1:${toString mon.ports.loki}" ];
+              labels = {
+                instance = config.networking.hostName;
+              };
             }
           ];
         }
@@ -193,6 +202,9 @@ in
           static_configs = [
             {
               targets = [ "127.0.0.1:${toString mon.ports.alertmanager}" ];
+              labels = {
+                instance = config.networking.hostName;
+              };
             }
           ];
         }

@@ -11,7 +11,7 @@
           severity = "warning";
         };
         annotations = {
-          summary = "Prometheus job missing (instance {{ $labels.instance }})";
+          summary = "Prometheus job missing (job {{ $labels.job }})";
           description = "A Prometheus job has disappeared\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
@@ -23,7 +23,7 @@
           severity = "critical";
         };
         annotations = {
-          summary = "Prometheus target missing (instance {{ $labels.instance }})";
+          summary = "Prometheus target missing (job {{ $labels.job }}, instance {{ $labels.instance }})";
           description = "A Prometheus target has disappeared. An exporter might be crashed.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
@@ -35,7 +35,7 @@
           severity = "critical";
         };
         annotations = {
-          summary = "Prometheus all targets missing (instance {{ $labels.instance }})";
+          summary = "Prometheus all targets missing (job {{ $labels.job }})";
           description = "A Prometheus job does not have living target anymore.\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
@@ -71,7 +71,7 @@
           severity = "warning";
         };
         annotations = {
-          summary = "Prometheus AlertManager job missing (instance {{ $labels.instance }})";
+          summary = "Prometheus AlertManager job missing (job {{ $labels.job }})";
           description = "A Prometheus AlertManager job has disappeared\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }

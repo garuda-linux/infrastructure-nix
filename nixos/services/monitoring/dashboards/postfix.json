@@ -1100,7 +1100,7 @@
         "kind": "Panel",
         "spec": {
           "id": 27,
-          "title": "Forward-confirmed reverse DNS erros",
+          "title": "Forward-confirmed reverse DNS errors",
           "description": "",
           "links": [],
           "data": {

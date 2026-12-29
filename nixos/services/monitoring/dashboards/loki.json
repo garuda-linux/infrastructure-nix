@@ -1301,7 +1301,7 @@
         "kind": "Panel",
         "spec": {
           "id": 13,
-          "title": "LogQL  Processed bytes",
+          "title": "LogQL Processed bytes",
           "description": "",
           "links": [],
           "data": {
@@ -1424,7 +1424,7 @@
         "kind": "Panel",
         "spec": {
           "id": 15,
-          "title": "Distributor  Received bytes / sec",
+          "title": "Distributor Received bytes / sec",
           "description": "",
           "links": [],
           "data": {
@@ -1565,7 +1565,7 @@
                       "spec": {
                         "expr": "rate(loki_distributor_ingester_appends_total[5m])",
                         "interval": "",
-                        "legendFormat": "successed"
+                        "legendFormat": "succeeded"
                       }
                     },
                     "refId": "A",
@@ -3380,7 +3380,7 @@
         "kind": "Panel",
         "spec": {
           "id": 67,
-          "title": "Strams Stats",
+          "title": "Streams Stats",
           "description": "",
           "links": [],
           "data": {
@@ -3666,7 +3666,7 @@
                       "spec": {
                         "expr": "histogram_quantile(0.95, sum(rate(loki_ingester_chunk_encode_time_seconds_bucket[5m])) by (le))",
                         "interval": "",
-                        "legendFormat": "durations."
+                        "legendFormat": "durations"
                       }
                     },
                     "refId": "A",

@@ -1137,10 +1137,10 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_io_time_seconds_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"} [$__rate_interval])",
+                        "expr": "(rate(node_disk_io_time_seconds_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"} [$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "format": "time_series",
                         "interval": "",
-                        "legendFormat": "{{device}}",
+                        "legendFormat": "{{device}} {{model}}",
                         "range": true,
                         "step": 240
                       }
@@ -1890,8 +1890,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_reads_merged_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
-                        "legendFormat": "{{device}} - Read",
+                        "expr": "(rate(node_disk_reads_merged_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
+                        "legendFormat": "{{device}} {{model}} - Read",
                         "range": true,
                         "step": 240
                       }
@@ -1912,8 +1912,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_writes_merged_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
-                        "legendFormat": "{{device}} - Write",
+                        "expr": "(rate(node_disk_writes_merged_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
+                        "legendFormat": "{{device}} {{model}} - Write",
                         "range": true,
                         "step": 240
                       }
@@ -4990,7 +4990,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "node_hwmon_temp_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}",
+                        "expr": "node_hwmon_temp_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) (label_replace(label_replace(node_nvme_info{instance=\"$node\",job=\"$job\"}, \"chip\", \"nvme_$1\", \"device\", \"(.+)\"), \"chip_name\", \"$1\", \"model\", \"(.+)\") or on (chip) label_replace(node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}, \"chip_name\", \"RAM $1\", \"chip\", \"i2c_.*_00(5[0-7])\"))",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "{{ chip_name }} {{ sensor }}",
@@ -5013,7 +5013,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "node_hwmon_temp_crit_alarm_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}",
+                        "expr": "node_hwmon_temp_crit_alarm_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) (label_replace(label_replace(node_nvme_info{instance=\"$node\",job=\"$job\"}, \"chip\", \"nvme_$1\", \"device\", \"(.+)\"), \"chip_name\", \"$1\", \"model\", \"(.+)\") or on (chip) label_replace(node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}, \"chip_name\", \"RAM $1\", \"chip\", \"i2c_.*_00(5[0-7])\"))",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "{{ chip_name }} {{ sensor }} Critical Alarm",
@@ -5036,7 +5036,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "node_hwmon_temp_crit_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}",
+                        "expr": "node_hwmon_temp_crit_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) (label_replace(label_replace(node_nvme_info{instance=\"$node\",job=\"$job\"}, \"chip\", \"nvme_$1\", \"device\", \"(.+)\"), \"chip_name\", \"$1\", \"model\", \"(.+)\") or on (chip) label_replace(node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}, \"chip_name\", \"RAM $1\", \"chip\", \"i2c_.*_00(5[0-7])\"))",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "{{ chip_name }} {{ sensor }} Critical",
@@ -5059,7 +5059,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "node_hwmon_temp_crit_hyst_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}",
+                        "expr": "node_hwmon_temp_crit_hyst_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) (label_replace(label_replace(node_nvme_info{instance=\"$node\",job=\"$job\"}, \"chip\", \"nvme_$1\", \"device\", \"(.+)\"), \"chip_name\", \"$1\", \"model\", \"(.+)\") or on (chip) label_replace(node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}, \"chip_name\", \"RAM $1\", \"chip\", \"i2c_.*_00(5[0-7])\"))",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "{{ chip_name }} {{ sensor }} Critical Hysteresis",
@@ -5081,7 +5081,7 @@
                         "name": "${ds_prometheus}"
                       },
                       "spec": {
-                        "expr": "node_hwmon_temp_max_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}",
+                        "expr": "node_hwmon_temp_max_celsius{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) (label_replace(label_replace(node_nvme_info{instance=\"$node\",job=\"$job\"}, \"chip\", \"nvme_$1\", \"device\", \"(.+)\"), \"chip_name\", \"$1\", \"model\", \"(.+)\") or on (chip) label_replace(node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}, \"chip_name\", \"RAM $1\", \"chip\", \"i2c_.*_00(5[0-7])\"))",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "{{ chip_name }} {{ sensor }} Max",
@@ -7102,8 +7102,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_reads_completed_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[$__rate_interval])",
-                        "legendFormat": "{{device}} - Read",
+                        "expr": "(rate(node_disk_reads_completed_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
+                        "legendFormat": "{{device}} {{model}} - Read",
                         "range": true,
                         "step": 240
                       }
@@ -7124,8 +7124,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_writes_completed_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[$__rate_interval])",
-                        "legendFormat": "{{device}} - Write",
+                        "expr": "(rate(node_disk_writes_completed_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
+                        "legendFormat": "{{device}} {{model}} - Write",
                         "range": true,
                         "step": 240
                       }
@@ -10137,9 +10137,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_discards_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_discards_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}} - Discards completed",
+                        "legendFormat": "{{device}} {{model}} - Discards completed",
                         "range": true,
                         "step": 240
                       }
@@ -10160,9 +10160,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_discards_merged_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_discards_merged_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}} - Discards merged",
+                        "legendFormat": "{{device}} {{model}} - Discards merged",
                         "range": true,
                         "step": 240
                       }
@@ -10183,9 +10183,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_flush_requests_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_flush_requests_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}} - Flush",
+                        "legendFormat": "{{device}} {{model}} - Flush",
                         "range": true,
                         "step": 240
                       }
@@ -12461,7 +12461,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "node_hwmon_fan_rpm{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}",
+                        "expr": "node_hwmon_fan_rpm{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) (label_replace(label_replace(node_nvme_info{instance=\"$node\",job=\"$job\"}, \"chip\", \"nvme_$1\", \"device\", \"(.+)\"), \"chip_name\", \"$1\", \"model\", \"(.+)\") or on (chip) label_replace(node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}, \"chip_name\", \"RAM $1\", \"chip\", \"i2c_.*_00(5[0-7])\"))",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "{{ chip_name }} {{ sensor }}",
@@ -12485,7 +12485,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "node_hwmon_fan_min_rpm{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}",
+                        "expr": "node_hwmon_fan_min_rpm{instance=\"$node\",job=\"$job\"} * on(chip) group_left(chip_name) (label_replace(label_replace(node_nvme_info{instance=\"$node\",job=\"$job\"}, \"chip\", \"nvme_$1\", \"device\", \"(.+)\"), \"chip_name\", \"$1\", \"model\", \"(.+)\") or on (chip) label_replace(node_hwmon_chip_names{instance=\"$node\",job=\"$job\"}, \"chip_name\", \"RAM $1\", \"chip\", \"i2c_.*_00(5[0-7])\"))",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "{{ chip_name }} {{ sensor }} rpm min",
@@ -12603,9 +12603,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_discarded_sectors_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_discarded_sectors_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}}",
+                        "legendFormat": "{{device}} {{model}}",
                         "range": true,
                         "step": 240
                       }
@@ -12852,9 +12852,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_read_bytes_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_read_bytes_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "format": "time_series",
-                        "legendFormat": "{{device}} - Read",
+                        "legendFormat": "{{device}} {{model}} - Read",
                         "range": true,
                         "step": 240
                       }
@@ -12876,10 +12876,10 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "rate(node_disk_written_bytes_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_written_bytes_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "format": "time_series",
                         "instant": false,
-                        "legendFormat": "{{device}} - Write",
+                        "legendFormat": "{{device}} {{model}} - Write",
                         "range": true,
                         "step": 240
                       }
@@ -14473,9 +14473,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "node_disk_io_now{instance=\"$node\",job=\"$job\"}",
+                        "expr": "(node_disk_io_now{instance=\"$node\",job=\"$job\"}) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}}",
+                        "legendFormat": "{{device}} {{model}}",
                         "range": true,
                         "step": 240
                       }
@@ -14606,9 +14606,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_io_time_weighted_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_io_time_weighted_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}}",
+                        "legendFormat": "{{device}} {{model}}",
                         "range": true,
                         "step": 240
                       }
@@ -14739,9 +14739,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_io_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_io_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}} - General IO",
+                        "legendFormat": "{{device}} {{model}} - General IO",
                         "range": true,
                         "step": 240
                       }
@@ -14762,9 +14762,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_discard_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_discard_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}} - Discard/TRIM",
+                        "legendFormat": "{{device}} {{model}} - Discard/TRIM",
                         "range": true,
                         "step": 240
                       }
@@ -14785,9 +14785,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_flush_requests_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_flush_requests_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}} - Flush (write cache)",
+                        "legendFormat": "{{device}} {{model}} - Flush (write cache)",
                         "range": true,
                         "step": 240
                       }
@@ -14918,9 +14918,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "(rate(node_disk_reads_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]) > bool 0) * (rate(node_disk_read_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]) / rate(node_disk_reads_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]))",
+                        "expr": "((rate(node_disk_reads_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]) > bool 0) * (rate(node_disk_read_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]) / rate(node_disk_reads_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]))) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}} - Read",
+                        "legendFormat": "{{device}} {{model}} - Read",
                         "range": true,
                         "step": 240
                       }
@@ -14941,9 +14941,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "(rate(node_disk_writes_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]) > bool 0) * (rate(node_disk_write_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]) / rate(node_disk_writes_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]))",
+                        "expr": "((rate(node_disk_writes_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]) > bool 0) * (rate(node_disk_write_time_seconds_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]) / rate(node_disk_writes_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval]))) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "interval": "",
-                        "legendFormat": "{{device}} - Write",
+                        "legendFormat": "{{device}} {{model}} - Write",
                         "range": true,
                         "step": 240
                       }
@@ -15323,9 +15323,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_read_bytes_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_read_bytes_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "format": "time_series",
-                        "legendFormat": "{{device}} - Read",
+                        "legendFormat": "{{device}} {{model}} - Read",
                         "range": true,
                         "step": 240
                       }
@@ -15346,9 +15346,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_written_bytes_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[$__rate_interval])",
+                        "expr": "(rate(node_disk_written_bytes_total{instance=\"$node\",job=\"$job\",device=~\"[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
                         "format": "time_series",
-                        "legendFormat": "{{device}} - Write",
+                        "legendFormat": "{{device}} {{model}} - Write",
                         "range": true,
                         "step": 240
                       }
@@ -18755,8 +18755,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_reads_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
-                        "legendFormat": "{{device}} - Read",
+                        "expr": "(rate(node_disk_reads_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
+                        "legendFormat": "{{device}} {{model}} - Read",
                         "range": true,
                         "step": 240
                       }
@@ -18777,8 +18777,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_writes_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])",
-                        "legendFormat": "{{device}} - Write",
+                        "expr": "(rate(node_disk_writes_completed_total{instance=\"$node\",job=\"$job\"}[$__rate_interval])) * on (device) group_left (model) (label_replace(node_disk_device_mapper_info{instance=\"$node\",job=\"$job\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (device) node_disk_info{instance=\"$node\",job=\"$job\"})",
+                        "legendFormat": "{{device}} {{model}} - Write",
                         "range": true,
                         "step": 240
                       }

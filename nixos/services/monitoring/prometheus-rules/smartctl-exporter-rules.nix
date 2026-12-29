@@ -1,4 +1,8 @@
 # Source: https://github.com/samber/awesome-prometheus-alerts
+let
+  # Looked up in the template, a join in expr would lose the alert if smartctl_device is missing
+  drive = "{{ $labels.device }}{{ with printf \"smartctl_device{instance='%s',device='%s'}\" $labels.instance $labels.device | query }} {{ . | first | label \"model_name\" }} S/N {{ . | first | label \"serial_number\" }}{{ end }}";
+in
 [
   {
     name = "SmartctlExporter";
@@ -11,8 +15,8 @@
           severity = "warning";
         };
         annotations = {
-          summary = "SMART device temperature warning (instance {{ $labels.instance }})";
-          description = "Device temperature warning on {{ $labels.instance }} drive {{ $labels.device }} over 60°C\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          summary = "SMART device temperature warning (instance {{ $labels.instance }}, drive ${drive})";
+          description = "Device temperature warning on {{ $labels.instance }} drive ${drive} over 60°C\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -23,8 +27,8 @@
           severity = "critical";
         };
         annotations = {
-          summary = "SMART device temperature critical (instance {{ $labels.instance }})";
-          description = "Device temperature critical on {{ $labels.instance }} drive {{ $labels.device }} over 70°C\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          summary = "SMART device temperature critical (instance {{ $labels.instance }}, drive ${drive})";
+          description = "Device temperature critical on {{ $labels.instance }} drive ${drive} over 70°C\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -35,8 +39,8 @@
           severity = "critical";
         };
         annotations = {
-          summary = "SMART device temperature over trip value (instance {{ $labels.instance }})";
-          description = "Device temperature over trip value on {{ $labels.instance }} drive {{ $labels.device }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          summary = "SMART device temperature over trip value (instance {{ $labels.instance }}, drive ${drive})";
+          description = "Device temperature over trip value on {{ $labels.instance }} drive ${drive}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -47,8 +51,8 @@
           severity = "warning";
         };
         annotations = {
-          summary = "SMART device temperature nearing trip value (instance {{ $labels.instance }})";
-          description = "Device temperature at 80% of trip value on {{ $labels.instance }} drive {{ $labels.device }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          summary = "SMART device temperature nearing trip value (instance {{ $labels.instance }}, drive ${drive})";
+          description = "Device temperature at 80% of trip value on {{ $labels.instance }} drive ${drive}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -59,8 +63,8 @@
           severity = "critical";
         };
         annotations = {
-          summary = "SMART status (instance {{ $labels.instance }})";
-          description = "Device has a SMART status failure on {{ $labels.instance }} drive {{ $labels.device }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          summary = "SMART status (instance {{ $labels.instance }}, drive ${drive})";
+          description = "Device has a SMART status failure on {{ $labels.instance }} drive ${drive}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -71,8 +75,8 @@
           severity = "critical";
         };
         annotations = {
-          summary = "SMART critical warning (instance {{ $labels.instance }})";
-          description = "Disk controller has critical warning on {{ $labels.instance }} drive {{ $labels.device }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          summary = "SMART critical warning (instance {{ $labels.instance }}, drive ${drive})";
+          description = "Disk controller has critical warning on {{ $labels.instance }} drive ${drive}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -83,8 +87,8 @@
           severity = "critical";
         };
         annotations = {
-          summary = "SMART media errors (instance {{ $labels.instance }})";
-          description = "Disk controller detected media errors on {{ $labels.instance }} drive {{ $labels.device }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          summary = "SMART media errors (instance {{ $labels.instance }}, drive ${drive})";
+          description = "Disk controller detected media errors on {{ $labels.instance }} drive ${drive}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
       {
@@ -95,8 +99,8 @@
           severity = "critical";
         };
         annotations = {
-          summary = "SMART Wearout Indicator (instance {{ $labels.instance }})";
-          description = "Device is wearing out on {{ $labels.instance }} drive {{ $labels.device }}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
+          summary = "SMART Wearout Indicator (instance {{ $labels.instance }}, drive ${drive})";
+          description = "Device is wearing out on {{ $labels.instance }} drive ${drive}\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}";
         };
       }
     ];

@@ -313,10 +313,12 @@ in
                 parse_mode = cfg.prometheus.alertmanager.telegram.parseMode;
                 message = ''
                   {{- define "garuda.alert" -}}
-                  <b>{{ .Labels.alertname }}</b>{{ with .Labels.instance }}
+                  <b>{{ .Labels.alertname }}</b>{{ with .Annotations.summary }}
+                  {{ . }}{{ end }}{{ with .Labels.instance }}
                   <b>Instance:</b> {{ . }}{{ end }}{{ with .Labels.name }}
                   <b>Name:</b> {{ . }}{{ end }}{{ with .Labels.device }}
-                  <b>Device:</b> {{ . }}{{ end }}{{ with .Labels.severity }}
+                  <b>Device:</b> {{ . }}{{ end }}{{ with .Labels.repository }}
+                  <b>Repository:</b> {{ . }}{{ end }}{{ with .Labels.severity }}
                   <b>Severity:</b> {{ . }}{{ end }}{{ with .Labels.state }}
                   <b>State:</b> {{ . }}{{ end }}
                   {{ end -}}

@@ -1096,7 +1096,7 @@
                       },
                       "spec": {
                         "exemplar": false,
-                        "expr": "sum(\n  tailscale_devices_update_available{\n    cluster=\"$cluster\"\n,\nnamespace=\"$namespace\",\njob=\"$job\",\ntailnet=\"$tailnet\"\n\n  }\n) by (name, id)\n== 1\n",
+                        "expr": "label_replace(sum(\n  tailscale_devices_update_available{\n    cluster=\"$cluster\"\n,\nnamespace=\"$namespace\",\njob=\"$job\",\ntailnet=\"$tailnet\"\n\n  }\n) by (name, id)\n== 1, \"name\", \"$1\", \"name\", \"([^.]+)[.].*\")",
                         "legendFormat": "{{name}}"
                       }
                     },
@@ -1167,7 +1167,7 @@
                       },
                       "spec": {
                         "exemplar": false,
-                        "expr": "time() -\nmax(\n  tailscale_devices_last_seen_timestamp{\n    cluster=\"$cluster\"\n,\nnamespace=\"$namespace\",\njob=\"$job\",\ntailnet=\"$tailnet\"\n\n  }\n) by (name, id, client_version)\n",
+                        "expr": "label_replace(time() -\nmax(\n  tailscale_devices_last_seen_timestamp{\n    cluster=\"$cluster\"\n,\nnamespace=\"$namespace\",\njob=\"$job\",\ntailnet=\"$tailnet\"\n\n  }\n) by (name, id, client_version), \"name\", \"$1\", \"name\", \"([^.]+)[.].*\")",
                         "legendFormat": "{{name}}"
                       }
                     },

@@ -162,7 +162,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "builder",
-                        "expr": "borg_last_backup_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}",
+                        "expr": "label_replace(borg_last_backup_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "time_series",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -282,7 +282,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "borg_last_backup_compressed_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}",
+                        "expr": "label_replace(borg_last_backup_compressed_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "time_series",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -402,7 +402,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "borg_total_deduplicated_compressed_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}",
+                        "expr": "label_replace(borg_total_deduplicated_compressed_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "time_series",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -522,7 +522,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "borg_last_backup_files{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}",
+                        "expr": "label_replace(borg_last_backup_files{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "time_series",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -641,7 +641,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "borg_last_backup_duration{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}",
+                        "expr": "label_replace(borg_last_backup_duration{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "time_series",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -856,12 +856,12 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "borg_total_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}",
+                        "expr": "label_replace(borg_total_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "time_series",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
                         "instant": false,
-                        "legendFormat": "{{pod}}",
+                        "legendFormat": "{{repository}}",
                         "range": true,
                         "useBackend": false
                       }
@@ -976,7 +976,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "borg_last_backup_deduplicated_compressed_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}",
+                        "expr": "label_replace(borg_last_backup_deduplicated_compressed_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "time_series",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -1096,7 +1096,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "borg_total_compressed_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}",
+                        "expr": "label_replace(borg_total_compressed_size{job=~\"borgmatic.*\", repository=\"${REPOSITORY:raw}\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "time_series",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -1493,7 +1493,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "borg_last_backup_timestamp{job=~\"borgmatic.*\"} * 1000",
+                        "expr": "label_replace(borg_last_backup_timestamp{job=~\"borgmatic.*\"} * 1000, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "table",
                         "instant": false,
                         "legendFormat": "__auto",
@@ -1517,7 +1517,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "builder",
-                        "expr": "borg_last_backup_duration{job=~\"borgmatic.*\"}",
+                        "expr": "label_replace(borg_last_backup_duration{job=~\"borgmatic.*\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "table",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -1544,7 +1544,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "borg_total_size{job=~\"borgmatic.*\"}",
+                        "expr": "label_replace(borg_total_size{job=~\"borgmatic.*\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "table",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
@@ -1571,7 +1571,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "builder",
-                        "expr": "borg_total_deduplicated_compressed_size{job=~\"borgmatic.*\"}",
+                        "expr": "label_replace(borg_total_deduplicated_compressed_size{job=~\"borgmatic.*\"}, \"repository\", \"$1\", \"repository\", \".*/([^/]+)\")",
                         "format": "table",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,

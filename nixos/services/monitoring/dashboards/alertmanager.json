@@ -28,7 +28,7 @@
       }
     ],
     "cursorSync": "Crosshair",
-    "description": "Dashboard showing Prometheus Alertmanager metrics for observing status of the cluster and possible debbuging.",
+    "description": "Dashboard showing Prometheus Alertmanager metrics for observing status of the cluster and possible debugging.",
     "editable": true,
     "elements": {
       "panel-101": {
@@ -180,7 +180,7 @@
                         "format": "time_series",
                         "interval": "",
                         "intervalFactor": 1,
-                        "legendFormat": "0.99q  {{ integration }}"
+                        "legendFormat": "0.99q {{ integration }}"
                       }
                     },
                     "refId": "A",
@@ -702,7 +702,7 @@
         "kind": "Panel",
         "spec": {
           "id": 131,
-          "title": "Silences GC duraton on $instance",
+          "title": "Silences GC duration on $instance",
           "description": "",
           "links": [],
           "data": {
@@ -723,7 +723,7 @@
                         "expr": "rate(alertmanager_silences_gc_duration_seconds_sum{instance=~\"$instance\"}[5m])",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "Silecnces GC  duration"
+                        "legendFormat": "Silences GC duration"
                       }
                     },
                     "refId": "A",
@@ -774,7 +774,7 @@
                         "expr": "increase(alertmanager_silences_queries_total{instance=~\"$instance\"}[5m])",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "Silecnces query count"
+                        "legendFormat": "Silences query count"
                       }
                     },
                     "refId": "A",
@@ -795,7 +795,7 @@
                         "expr": "increase(alertmanager_silences_query_errors_total{instance=~\"$instance\"}[5m])",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "Silecnces query fails"
+                        "legendFormat": "Silences query fails"
                       }
                     },
                     "refId": "B",
@@ -846,7 +846,7 @@
                         "expr": "histogram_quantile(1,rate(alertmanager_silences_query_duration_seconds_bucket{instance=~\"$instance\"}[5m]))",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "Silecnces query duration"
+                        "legendFormat": "Silences query duration"
                       }
                     },
                     "refId": "A",
@@ -897,7 +897,7 @@
                         "expr": "increase(alertmanager_silences_snapshot_duration_seconds_count{instance=~\"$instance\"}[1h])",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "Silecnces snapshot duration"
+                        "legendFormat": "Silences snapshot duration"
                       }
                     },
                     "refId": "A",
@@ -948,7 +948,7 @@
                         "expr": "alertmanager_silences_snapshot_size_bytes{instance=~\"$instance\"}",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "Silecnces snapshot size"
+                        "legendFormat": "Silences snapshot size"
                       }
                     },
                     "refId": "A",
@@ -996,7 +996,7 @@
                         "name": "$datasource"
                       },
                       "spec": {
-                        "expr": "rate(process_cpu_seconds_total{instance=~\"$instance\"}[5m])",
+                        "expr": "rate(process_cpu_seconds_total{job=\"alertmanager\", instance=~\"$instance\"}[5m])",
                         "format": "time_series",
                         "groupBy": [
                           {
@@ -1080,7 +1080,7 @@
                         "name": "$datasource"
                       },
                       "spec": {
-                        "expr": "process_resident_memory_bytes{instance=~\"$instance\"}",
+                        "expr": "process_resident_memory_bytes{job=\"alertmanager\", instance=~\"$instance\"}",
                         "format": "time_series",
                         "interval": "",
                         "intervalFactor": 1,
@@ -1554,7 +1554,7 @@
                     "properties": [
                       {
                         "id": "displayName",
-                        "value": "Last reload sucessfull"
+                        "value": "Last reload successful"
                       },
                       {
                         "id": "unit",
@@ -1703,7 +1703,7 @@
         "kind": "Panel",
         "spec": {
           "id": 303,
-          "title": "Number of  propagated gossip messages on $instance",
+          "title": "Number of propagated gossip messages on $instance",
           "description": "",
           "links": [],
           "data": {
@@ -2091,7 +2091,7 @@
         "spec": {
           "id": 48,
           "title": "Cluster messages count on $instance",
-          "description": "On positive axis is number of sent cluster messages by type `update`  or `full_state` and on negative axis the same for received messages.",
+          "description": "On positive axis is number of sent cluster messages by type `update` or `full_state` and on negative axis the same for received messages.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2163,7 +2163,7 @@
         "spec": {
           "id": 53,
           "title": "Cluster messages size on $instance",
-          "description": "On positive axis is size of sent cluster messages by type `update`  or `full_state` and on negative axis the same for received messages.",
+          "description": "On positive axis is size of sent cluster messages by type `update` or `full_state` and on negative axis the same for received messages.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2530,7 +2530,7 @@
                         "expr": "increase(alertmanager_cluster_reconnections_total{instance=~\"$instance\"}[5m])",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "Sucessful reconnections"
+                        "legendFormat": "Successful reconnections"
                       }
                     },
                     "refId": "A",

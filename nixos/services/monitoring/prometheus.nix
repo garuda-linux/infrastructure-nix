@@ -464,7 +464,11 @@ in
           options = {
             name = mkOption {
               type = types.str;
-              description = "Application instance name";
+              description = "Application name, used for the job name";
+            };
+            instance = mkOption {
+              type = types.str;
+              description = "Host or container the application runs on";
             };
             address = mkOption {
               type = types.str;
@@ -557,6 +561,9 @@ in
                 targets = [
                   "127.0.0.1:${toString cfg.prometheus.port}"
                 ];
+                labels = {
+                  instance = config.networking.hostName;
+                };
               }
             ];
           }
@@ -598,7 +605,10 @@ in
               static_configs = [
                 {
                   targets = [ "${smartctl.address}:${toString smartctl.port}" ];
-                  labels = { inherit (smartctl) name; };
+                  labels = {
+                    inherit (smartctl) name;
+                    instance = smartctl.name;
+                  };
                 }
               ];
             }
@@ -606,13 +616,12 @@ in
         )
         ++ lib.optional (lib.length cfg.prometheus.borgmaticTargets > 0) {
           job_name = "borgmatic";
-          static_configs = [
-            {
-              targets = map (
-                borgmatic: "${borgmatic.address}:${toString borgmatic.port}"
-              ) cfg.prometheus.borgmaticTargets;
-            }
-          ];
+          static_configs = map (borgmatic: {
+            targets = [ "${borgmatic.address}:${toString borgmatic.port}" ];
+            labels = {
+              instance = borgmatic.name;
+            };
+          }) cfg.prometheus.borgmaticTargets;
           metrics_path = "/metrics";
           scrape_interval = "1m";
           # The exporter queries the remote repository on every scrape
@@ -627,7 +636,7 @@ in
                   static_configs = [
                     {
                       targets = [ "${app.address}:${toString app.port}" ];
-                      labels = { inherit (app) name; };
+                      labels = { inherit (app) name instance; };
                     }
                   ];
                   metrics_path = app.path;
@@ -639,7 +648,7 @@ in
                   static_configs = [
                     {
                       targets = [ "${app.address}:${toString app.port}" ];
-                      labels = { inherit (app) name; };
+                      labels = { inherit (app) name instance; };
                     }
                   ];
                   metrics_path = app.path;
@@ -654,6 +663,9 @@ in
               targets = [
                 "${cfg.prometheus.tailscaleExporter.listenAddress}:${toString cfg.prometheus.tailscaleExporter.port}"
               ];
+              labels = {
+                instance = config.networking.hostName;
+              };
             }
           ];
         }
@@ -664,6 +676,9 @@ in
               targets = [
                 "127.0.0.1:${toString cfg.prometheus.postgresExporter.port}"
               ];
+              labels = {
+                instance = "postgres";
+              };
             }
           ];
         }
@@ -674,6 +689,9 @@ in
               targets = [
                 "127.0.0.1:${toString cfg.prometheus.cloudflareExporter.port}"
               ];
+              labels = {
+                instance = config.networking.hostName;
+              };
             }
           ];
           # Drop per-country per-host and per-ASN breakdowns: ~10k series each, unused by any dashboard

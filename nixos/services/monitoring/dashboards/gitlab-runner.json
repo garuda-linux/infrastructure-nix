@@ -948,7 +948,7 @@
         "kind": "Panel",
         "spec": {
           "id": 22,
-          "title": "Job Queuing Duration Exceeded Treshold",
+          "title": "Job Queuing Duration Exceeded Threshold",
           "description": "",
           "links": [],
           "data": {
@@ -1037,7 +1037,7 @@
         "kind": "Panel",
         "spec": {
           "id": 24,
-          "title": "Api Requests Rate",
+          "title": "API Requests Rate",
           "description": "",
           "links": [],
           "data": {
@@ -1056,7 +1056,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (endpoint, status, instance, runner, system_id) (rate(gitlab_runner_api_request_statuses_total{job=~\"$job\"}[2m]))",
+                        "expr": "sum by (endpoint, status, instance, runner, system_id, runner_name) (label_replace(rate(gitlab_runner_api_request_statuses_total{job=~\"$job\"}[2m]), \"runner_name\", \"$1\", \"runner_name\", \"(.*)_gitlab-runner_.*\"))",
                         "instant": false,
                         "legendFormat": "endpoint: {{endpoint}}, status: {{status}}, instance: {{instance}}, runner_id: {{runner}}; system_id: {{system_id}}, runner_name: {{runner_name}}",
                         "range": true
@@ -1159,7 +1159,7 @@
         "kind": "Panel",
         "spec": {
           "id": 25,
-          "title": "Api Request duration",
+          "title": "API Request duration",
           "description": "",
           "links": [],
           "data": {
@@ -1596,7 +1596,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "gitlab_runner_job_queue_size{job=~\"$job\"}",
+                        "expr": "label_replace(gitlab_runner_job_queue_size{job=~\"$job\"}, \"runner_name\", \"$1\", \"runner_name\", \"(.*)_gitlab-runner_.*\")",
                         "legendFormat": "size {{runner_name}}"
                       }
                     },
@@ -1615,7 +1615,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "gitlab_runner_job_queue_depth{job=~\"$job\"}",
+                        "expr": "label_replace(gitlab_runner_job_queue_depth{job=~\"$job\"}, \"runner_name\", \"$1\", \"runner_name\", \"(.*)_gitlab-runner_.*\")",
                         "legendFormat": "depth {{runner_name}}"
                       }
                     },
@@ -1664,7 +1664,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "gitlab_runner_request_concurrency_used_limit{job=~\"$job\"}",
+                        "expr": "label_replace(gitlab_runner_request_concurrency_used_limit{job=~\"$job\"}, \"runner_name\", \"$1\", \"runner_name\", \"(.*)_gitlab-runner_.*\")",
                         "legendFormat": "used {{runner_name}}"
                       }
                     },
@@ -1683,7 +1683,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "gitlab_runner_request_concurrency_hard_limit{job=~\"$job\"}",
+                        "expr": "label_replace(gitlab_runner_request_concurrency_hard_limit{job=~\"$job\"}, \"runner_name\", \"$1\", \"runner_name\", \"(.*)_gitlab-runner_.*\")",
                         "legendFormat": "hard limit {{runner_name}}"
                       }
                     },
@@ -1702,7 +1702,7 @@
                         "name": "prometheus"
                       },
                       "spec": {
-                        "expr": "gitlab_runner_limit{job=~\"$job\"}",
+                        "expr": "label_replace(gitlab_runner_limit{job=~\"$job\"}, \"runner_name\", \"$1\", \"runner_name\", \"(.*)_gitlab-runner_.*\")",
                         "legendFormat": "limit {{runner_name}}"
                       }
                     },
@@ -1980,9 +1980,9 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (instance, runner, system_id) (rate(gitlab_runner_jobs_total{job=~\"$job\"}[2m]))",
+                        "expr": "sum by (runner_name) (label_replace(rate(gitlab_runner_jobs_total{job=~\"$job\"}[2m]), \"runner_name\", \"$1\", \"runner_name\", \"(.*)_gitlab-runner_.*\"))",
                         "instant": false,
-                        "legendFormat": "{{instance}} {{runner}}",
+                        "legendFormat": "{{runner_name}}",
                         "range": true
                       }
                     },
@@ -2583,7 +2583,7 @@
           {
             "kind": "RowsLayoutRow",
             "spec": {
-              "title": "Api and Autoscaling",
+              "title": "API and Autoscaling",
               "collapse": false,
               "layout": {
                 "kind": "GridLayout",

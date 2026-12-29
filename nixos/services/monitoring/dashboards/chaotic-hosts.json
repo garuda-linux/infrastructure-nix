@@ -1598,8 +1598,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "100 * rate(node_disk_io_time_seconds_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval])",
-                        "legendFormat": "{{instance}} {{device}}",
+                        "expr": "(100 * rate(node_disk_io_time_seconds_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval])) * on (instance, device) group_left (model) (label_replace(node_disk_device_mapper_info{job=\"node-hosts\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (instance, device) node_disk_info{job=\"node-hosts\"})",
+                        "legendFormat": "{{instance}} {{device}} {{model}}",
                         "instant": false,
                         "range": true
                       }
@@ -1722,8 +1722,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_read_time_seconds_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval]) / (rate(node_disk_reads_completed_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval]) > 0)",
-                        "legendFormat": "{{instance}} {{device}} read",
+                        "expr": "(rate(node_disk_read_time_seconds_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval]) / (rate(node_disk_reads_completed_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval]) > 0)) * on (instance, device) group_left (model) (label_replace(node_disk_device_mapper_info{job=\"node-hosts\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (instance, device) node_disk_info{job=\"node-hosts\"})",
+                        "legendFormat": "{{instance}} {{device}} {{model}} read",
                         "instant": false,
                         "range": true
                       }
@@ -1744,8 +1744,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(node_disk_write_time_seconds_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval]) / (rate(node_disk_writes_completed_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval]) > 0)",
-                        "legendFormat": "{{instance}} {{device}} write",
+                        "expr": "(rate(node_disk_write_time_seconds_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval]) / (rate(node_disk_writes_completed_total{job=\"node-hosts\", instance=~\"$host\"}[$__rate_interval]) > 0)) * on (instance, device) group_left (model) (label_replace(node_disk_device_mapper_info{job=\"node-hosts\"}, \"model\", \"$1\", \"name\", \"(.+)\") or on (instance, device) node_disk_info{job=\"node-hosts\"})",
+                        "legendFormat": "{{instance}} {{device}} {{model}} write",
                         "instant": false,
                         "range": true
                       }

@@ -310,22 +310,38 @@ let
     ) remoteHosts;
 
     nginxTargets = [
-      "${aerialisContainers.web-front}:${toString ports.nginxExporter}"
-      "${tailnetHosts.stormwing}:${toString ports.nginxExporter}"
-      "${tailnetHosts.hope}:${toString ports.nginxExporter}"
+      {
+        name = "aerialis";
+        target = "${aerialisContainers.web-front}:${toString ports.nginxExporter}";
+      }
+      {
+        name = "stormwing";
+        target = "${tailnetHosts.stormwing}:${toString ports.nginxExporter}";
+      }
+      {
+        name = "hope";
+        target = "${tailnetHosts.hope}:${toString ports.nginxExporter}";
+      }
     ];
 
     cloudflaredTargets = [
-      "${aerialisContainers.web-front}:${toString ports.cloudflaredMetrics}"
-      "${tailnetHosts.stormwing}:32041"
+      {
+        name = "aerialis";
+        target = "${aerialisContainers.web-front}:${toString ports.cloudflaredMetrics}";
+      }
+      {
+        name = "stormwing";
+        target = "${tailnetHosts.stormwing}:32041";
+      }
     ];
 
     gitlabRunnerTargets = concatLists (
       mapAttrsToList (
         host: h:
-        map (p: "${tailnetHosts.${host}}:${toString p.port}") (
-          filter (p: p.name == "gitlab-runner-metrics") h.serviceProxies
-        )
+        map (p: {
+          name = host;
+          target = "${tailnetHosts.${host}}:${toString p.port}";
+        }) (filter (p: p.name == "gitlab-runner-metrics") h.serviceProxies)
       ) remoteHosts
     );
 

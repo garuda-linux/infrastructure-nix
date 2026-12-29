@@ -975,7 +975,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "label_replace(sum by (instance) (borg_total_backups{job=~\"borgmatic.*\"}), \"instance\", \"aerialis\", \"instance\", \"10\\\\.0\\\\.5\\\\.1:.*\")",
+                        "expr": "sum by (instance) (borg_total_backups{job=~\"borgmatic.*\"})",
                         "instant": true,
                         "legendFormat": "{{instance}}",
                         "range": false
@@ -1057,7 +1057,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (device, name, job) (smartctl_device_smart_status{job=~\"smartctl.*\"})",
+                        "expr": "sum by (device, name, job, model_name, serial_number) (smartctl_device_smart_status{job=~\"smartctl.*\"} * on (instance, device, job) group_left (model_name, serial_number) smartctl_device)",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -1080,7 +1080,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (device, name, job) (smartctl_device_temperature{job=~\"smartctl.*\", temperature_type=\"current\"})",
+                        "expr": "sum by (device, name, job, model_name, serial_number) (smartctl_device_temperature{job=~\"smartctl.*\", temperature_type=\"current\"} * on (instance, device, job) group_left (model_name, serial_number) smartctl_device)",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -1463,8 +1463,8 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "label_replace(smartctl_device_temperature{job=~\"smartctl.*\", temperature_type=\"current\"}, \"host\", \"$1\", \"name\", \"(.+)\")",
-                        "legendFormat": "{{host}} {{device}}",
+                        "expr": "label_replace(smartctl_device_temperature{job=~\"smartctl.*\", temperature_type=\"current\"} * on (instance, device, job) group_left (model_name, serial_number) smartctl_device, \"host\", \"$1\", \"name\", \"(.+)\")",
+                        "legendFormat": "{{host}} {{device}} {{model_name}}",
                         "range": true
                       }
                     },
